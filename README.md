@@ -45,4 +45,4 @@ docker compose up -d --build     # http://localhost:8080
 
 ## 문의
 
-디토닉㈜ 사업수행팀
+디토닉㈜ 사업수행팀 정경천 수석 kcjung@dtonic.io
