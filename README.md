@@ -58,3 +58,6 @@ npm run build:admin
 ## 라이선스
 
 Copyright 2026 디토닉. 데이터 카탈로그 소스코드에는 [Apache License 2.0](LICENSE)이 적용됩니다. 외부 라이브러리와 글꼴의 라이선스는 [저작권 고지](NOTICE)와 [외부 구성요소 목록](THIRD_PARTY_NOTICES.md)에서 확인할 수 있습니다. 구성요소별 버전과 의존 관계는 [SBOM](sbom/)에 수록했습니다.
+
+## 기술문의
+디토닉(주) 정동주 이사 jj@dtonic.io
