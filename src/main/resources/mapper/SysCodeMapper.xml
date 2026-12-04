@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="net.jwsi.datahub.master.mapper.SysCodeMapper">
+
+    <select id="countSysCode" resultType="int">
+        SELECT COUNT(*) FROM TB_JJ_SYS_CD_DTL WHERE CD_GROUP_ID = #{cdGroupId} AND CD = #{cd} AND USE_YN = 'Y'
+    </select>
+
+    <select id="selectSysCodes" resultType="net.jwsi.datahub.master.vo.SysCode">
+        SELECT D.CD_GROUP_ID, G.CD_GROUP_NM, D.CD, D.CD_NM, D.SORT_SN
+          FROM TB_JJ_SYS_CD_DTL D
+          JOIN TB_JJ_SYS_CD G ON G.CD_GROUP_ID = D.CD_GROUP_ID
+         WHERE D.USE_YN = 'Y' AND G.USE_YN = 'Y'
+        <if test="cdGroupId != null and cdGroupId != ''">AND D.CD_GROUP_ID = #{cdGroupId}</if>
+         ORDER BY D.CD_GROUP_ID, D.SORT_SN, D.CD
+    </select>
+
+</mapper>

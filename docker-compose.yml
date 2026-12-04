@@ -1,0 +1,80 @@
+version: "2.4"
+
+services:
+  mariadb:
+    image: mariadb:11.2
+    container_name: datahub_2026_db
+    restart: always
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      TZ: Asia/Seoul
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MARIADB_DATABASE: jj_parking_portal
+      MARIADB_USER: ${DB_USERNAME}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "${DB_PORT:-33092}:3306"
+    volumes:
+      - datahub_db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  app:
+    build: .
+    container_name: datahub_2026_web
+    restart: always
+    ports:
+      - "${APP_PORT:-8090}:8080"
+    environment:
+      TZ: Asia/Seoul
+      DB_URL: jdbc:mariadb://mariadb:3306/jj_parking_portal
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      VWORLD_KEY: ${VWORLD_KEY:-}
+      NO_RESPONSE_ENABLED: ${NO_RESPONSE_ENABLED:-true}
+      DATAMART_ENABLED: ${DATAMART_ENABLED:-false}
+      DATAMART_URL: ${DATAMART_URL:-}
+      DATAMART_USERNAME: ${DATAMART_USERNAME:-}
+      DATAMART_PASSWORD: ${DATAMART_PASSWORD:-}
+      DATAMART_CHARGER_QUERY: ${DATAMART_CHARGER_QUERY:-}
+      DATAMART_CHARGER_INFO_QUERY: ${DATAMART_CHARGER_INFO_QUERY:-}
+      DATAMART_PARKING_FACILITY_QUERY: ${DATAMART_PARKING_FACILITY_QUERY:-}
+      DATAMART_PARKING_OPERATION_QUERY: ${DATAMART_PARKING_OPERATION_QUERY:-}
+      DATAMART_PARKING_REALTIME_QUERY: ${DATAMART_PARKING_REALTIME_QUERY:-}
+      DATAMART_VIDEO_EVENT_QUERY: ${DATAMART_VIDEO_EVENT_QUERY:-}
+      DATAMART_SOUND_EVENT_QUERY: ${DATAMART_SOUND_EVENT_QUERY:-}
+      DATAMART_CO2_EVENT_QUERY: ${DATAMART_CO2_EVENT_QUERY:-}
+      DATAMART_SNAPSHOT_QUERY: ${DATAMART_SNAPSHOT_QUERY:-}
+      DATAMART_EVENT_LOOKBACK_MIN: ${DATAMART_EVENT_LOOKBACK_MIN:-60}
+      DATAMART_EVENT_OVERLAP_SEC: ${DATAMART_EVENT_OVERLAP_SEC:-60}
+      DATAMART_INCIDENT_INSERT: ${DATAMART_INCIDENT_INSERT:-}
+      DATAMART_INCIDENT_EXISTS: ${DATAMART_INCIDENT_EXISTS:-}
+      DATAMART_INCIDENT_RECOVER_HOURS: ${DATAMART_INCIDENT_RECOVER_HOURS:-24}
+      AUTH_ENABLED: ${AUTH_ENABLED:-false}
+      DHUB2_ISSUER_URI: ${DHUB2_ISSUER_URI:-}
+      DHUB2_CLIENT_ID: ${DHUB2_CLIENT_ID:-}
+      DHUB2_CLIENT_SECRET: ${DHUB2_CLIENT_SECRET:-}
+      DHUB2_REDIRECT_URI: ${DHUB2_REDIRECT_URI:-}
+      DHUB2_POST_LOGOUT_REDIRECT_URI: ${DHUB2_POST_LOGOUT_REDIRECT_URI:-}
+      AUTH_ALLOWED_GROUPS: ${AUTH_ALLOWED_GROUPS:-}
+      AUTH_ADMIN_GROUPS: ${AUTH_ADMIN_GROUPS:-}
+      AUTH_MAX_LOGIN_TIME: ${AUTH_MAX_LOGIN_TIME:-3h}
+      AUTH_CLOCK_SKEW: ${AUTH_CLOCK_SKEW:-30m}
+      DHUB2_API_URI: ${DHUB2_API_URI:-}
+      DHUB2_API_AUDIENCE: ${DHUB2_API_AUDIENCE:-dhub2-manager}
+      DHUB2_SCOPES: "${DHUB2_SCOPES:-openid,profile,email,dhub2-manager:read,dhub2-manager:write,dhub2-manager:admin}"
+    depends_on:
+      mariadb:
+        condition: service_healthy
+
+volumes:
+  datahub_db:
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${DOCKER_SUBNET:-10.210.92.0/24}

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${pageTitle})}"></head>
+<body th:replace="~{fragments/layout :: layout(~{::#page}, ~{::#page-scripts})}">
+<div id="page" class="p-6 space-y-6 bg-slate-50 min-h-screen text-slate-800">
+    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3 flex-wrap">
+            <div class="flex items-center gap-2">
+                <label for="f-period" class="sr-only">조회 기간</label>
+                <select id="f-period" class="px-3 py-2 border border-slate-200 rounded-lg text-xs font-semibold bg-white text-slate-700 outline-none focus:border-slate-800">
+                    <option value="">기간 설정</option>
+                    <option value="0">오늘</option>
+                    <option value="6">최근 7일</option>
+                    <option value="13">최근 14일</option>
+                    <option value="29">최근 30일</option>
+                </select>
+                <label for="f-from" class="sr-only">조회 시작일</label>
+                <input type="date" id="f-from" class="px-3 py-2 border border-slate-200 rounded-lg text-xs bg-slate-50 text-slate-700 focus:outline-none focus:border-slate-800">
+                <span class="text-slate-500 font-bold">~</span>
+                <label for="f-to" class="sr-only">조회 종료일</label>
+                <input type="date" id="f-to" class="px-3 py-2 border border-slate-200 rounded-lg text-xs bg-slate-50 text-slate-700 focus:outline-none focus:border-slate-800">
+            </div>
+            <div class="flex items-center gap-2 ml-4">
+                <label for="f-lot" class="text-xs font-bold text-slate-700">주차장</label>
+                <select id="f-lot" class="w-48 px-3 py-2 border border-slate-200 rounded-lg text-xs bg-white text-slate-700 outline-none focus:border-slate-800"><option value="">전체</option></select>
+            </div>
+        </div>
+        <div class="flex gap-2">
+            <button id="btn-search" class="px-5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-lg transition-colors shadow-xs cursor-pointer">검색</button>
+            <button id="btn-reset" class="px-5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-lg transition-colors shadow-xs cursor-pointer">초기화</button>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div class="p-3 bg-blue-50 text-blue-600 rounded-xl"><i data-lucide="file-text" class="w-5 h-5"></i></div>
+                <div>
+                    <p class="text-xs font-bold text-slate-500 mb-0.5">총 Incident</p>
+                    <p class="text-2xl font-extrabold text-slate-900 tabular-nums"><span id="k-total">-</span> <span class="text-sm font-normal text-slate-600">건</span></p>
+                </div>
+            </div>
+            <span class="text-[11px] text-slate-500 text-right" id="k-total-sub"></span>
+        </div>
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div class="p-3 bg-emerald-50 text-emerald-700 rounded-xl"><i data-lucide="check-circle-2" class="w-5 h-5"></i></div>
+                <div>
+                    <p class="text-xs font-bold text-slate-500 mb-0.5">조치완료율</p>
+                    <p class="text-2xl font-extrabold text-slate-900 tabular-nums"><span id="k-done">-</span> <span class="text-sm font-normal text-slate-600">%</span></p>
+                </div>
+            </div>
+            <span class="text-[11px] text-slate-500 text-right" id="k-done-sub"></span>
+        </div>
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div class="p-3 bg-indigo-50 text-indigo-600 rounded-xl"><i data-lucide="clock" class="w-5 h-5"></i></div>
+                <div>
+                    <p class="text-xs font-bold text-slate-500 mb-0.5">평균 처리시간</p>
+                    <p class="text-2xl font-extrabold text-slate-900 tabular-nums"><span id="k-time">-</span> <span class="text-sm font-normal text-slate-600">분</span></p>
+                </div>
+            </div>
+            <span class="text-[11px] text-slate-500 text-right" id="k-time-sub"></span>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-xs h-[450px] flex flex-col justify-between">
+            <div class="mb-2">
+                <h2 class="text-base font-bold text-slate-900 mb-1">기간·위험단계별 Incident 지표</h2>
+                <p class="text-xs text-slate-500 font-medium">Incident 건수 (건)</p>
+            </div>
+            <div class="w-full flex-1 min-h-0" id="c-daily"></div>
+            <div class="flex items-center justify-center gap-4 pt-3 text-xs font-bold text-slate-700" id="c-daily-legend"></div>
+        </div>
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-xs h-[450px] flex flex-col justify-between">
+            <div class="mb-2"><h2 class="text-base font-bold text-slate-900">사건유형별 Incident 지표</h2></div>
+            <div class="w-full h-[200px] relative flex items-center justify-center">
+                <div id="c-type"></div>
+                <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                    <span class="text-[11px] font-bold text-slate-500">총 Incident</span>
+                    <span class="text-xl font-black text-slate-900 tracking-tight"><span id="c-type-total">0</span><span class="text-sm font-semibold text-slate-600 ml-0.5">건</span></span>
+                </div>
+            </div>
+            <div class="space-y-1.5 pt-2 border-t border-slate-100" id="c-type-legend"></div>
+        </div>
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-xs h-[450px] flex flex-col">
+            <div class="flex justify-between items-start mb-2">
+                <h2 class="text-base font-bold text-slate-900">운영성과·처리시간 지표</h2>
+                <i data-lucide="info" class="w-4 h-4 text-slate-500" title="조치완료율 = 완료 / (전체 − 오탐), 오탐률 = 오탐 / 전체"></i>
+            </div>
+            <div class="flex-1 min-h-0 flex flex-col">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs text-slate-500 font-medium">처리시간 (분)</span>
+                    <div class="flex items-center gap-3 text-[11px] font-bold text-slate-800">
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 bg-[#3B82F6] inline-block rounded-xs"></span>탐지→확인</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 bg-[#2DD4BF] inline-block rounded-xs"></span>확인→조치</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 bg-[#FACC15] inline-block rounded-xs"></span>조치→종결</span>
+                    </div>
+                </div>
+                <div class="w-full flex-1 min-h-0" id="c-time"></div>
+            </div>
+            <div class="flex-1 min-h-0 flex flex-col pt-3 mt-3 border-t border-slate-100">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs text-slate-500 font-medium">조치완료율·오탐률 (%)</span>
+                    <div class="flex items-center gap-3 text-[11px] font-bold text-slate-800">
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 bg-[#1D4ED8] inline-block rounded-xs"></span>조치완료율</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 bg-[#F87171] inline-block rounded-xs"></span>오탐률</span>
+                    </div>
+                </div>
+                <div class="w-full flex-1 min-h-0" id="c-rate"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="px-5 py-4 flex items-center justify-between border-b border-slate-100">
+            <h2 class="text-base font-bold text-slate-900">주차장별 운영지표</h2>
+            <span class="text-[11px] text-slate-500" id="criteria"></span>
+        </div>
+        <table class="w-full text-left border-collapse">
+            <caption class="sr-only">주차장별 운영지표</caption>
+            <thead>
+            <tr class="bg-slate-50/70 border-b border-gray-100 text-xs font-bold text-gray-700">
+                <th scope="col" class="py-3 px-6">주차장</th><th scope="col" class="py-3 px-6">Incident</th><th scope="col" class="py-3 px-6">경계·위험</th>
+                <th scope="col" class="py-3 px-6">완료</th><th scope="col" class="py-3 px-6">오탐</th><th scope="col" class="py-3 px-6">탐지→확인</th>
+                <th scope="col" class="py-3 px-6">확인→조치</th><th scope="col" class="py-3 px-6">조치→종결</th><th scope="col" class="py-3 px-6">조치완료율</th><th scope="col" class="py-3 px-6">오탐률</th>
+            </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100 text-xs text-gray-700" id="lot-rows"></tbody>
+        </table>
+    </div>
+</div>
+<div id="page-scripts"><script th:src="@{/js/pages/stats.js}"></script></div>
+</body>
+</html>

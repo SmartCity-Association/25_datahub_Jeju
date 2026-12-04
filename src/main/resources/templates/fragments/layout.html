@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
+    <meta name="dh-login-remain" th:if="${loginRemainSec != null}" th:content="${loginRemainSec}">
+    <title th:text="${title} + ' | 제주 공영주차장 감시대응'">제주 공영주차장 감시대응</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" th:href="@{/vendor/pretendard/pretendard.css}">
+    <link rel="stylesheet" th:href="@{/vendor/leaflet/leaflet.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body th:fragment="layout(content, scripts)">
+<a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[10001] focus:px-4 focus:py-2 focus:bg-white focus:text-blue-700 focus:text-sm focus:font-bold focus:rounded-lg focus:shadow-lg">본문 바로가기</a>
+<div class="flex h-screen w-screen bg-[#f8fafc] overflow-hidden font-sans text-gray-800">
+    <aside class="w-64 bg-[#1e222d] text-gray-300 flex flex-col justify-between shrink-0 h-full select-none z-20">
+        <div>
+            <div class="p-5 flex items-center gap-2 border-b border-gray-800/60">
+                <span class="text-xl font-extrabold text-white tracking-wide italic">Jeju</span>
+                <div class="text-[10px] bg-gray-800 border border-gray-700/60 px-2 py-0.5 rounded text-gray-200 font-medium leading-tight">공영주차장 감시대응</div>
+            </div>
+            <nav class="p-3 space-y-1 text-sm">
+                <div th:each="menu : ${menus}"
+                     th:with="leafActive=${currentPath == menu.menuUrl},
+                              groupActive=${!#lists.isEmpty(menu.children) and #lists.contains(menu.children.![menuUrl], currentPath)}">
+                    <a th:if="${#lists.isEmpty(menu.children)}" th:href="@{${menu.menuUrl}}"
+                       class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all"
+                       th:classappend="${leafActive} ? 'bg-[#1060ff] text-white font-medium shadow-sm' : 'text-gray-400 hover:bg-gray-800/50 hover:text-gray-200'">
+                        <i th:attr="data-lucide=${menuIcons[menu.menuId]}" class="w-[18px] h-[18px]"></i>
+                        <span th:text="${menu.menuNm}">메뉴</span>
+                    </a>
+                    <th:block th:unless="${#lists.isEmpty(menu.children)}">
+                        <button type="button" data-menu-toggle th:attr="aria-expanded=${groupActive ? 'true' : 'false'}"
+                                class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all cursor-pointer"
+                                th:classappend="${groupActive} ? 'bg-[#1060ff] text-white font-medium shadow-sm' : 'text-gray-400 hover:bg-gray-800/50 hover:text-gray-200'">
+                            <i th:attr="data-lucide=${menuIcons[menu.menuId]}" class="w-[18px] h-[18px]"></i>
+                            <span th:text="${menu.menuNm}">그룹</span>
+                        </button>
+                        <div class="ml-8 mt-1 space-y-1" th:classappend="${groupActive} ? '' : 'hidden'">
+                            <a th:each="child : ${menu.children}" th:href="@{${child.menuUrl}}" th:text="${child.menuNm}"
+                               class="block px-3 py-2 rounded-md text-xs transition-colors"
+                               th:classappend="${currentPath == child.menuUrl} ? 'text-blue-400 font-semibold' : 'text-gray-400 hover:text-gray-200'">하위</a>
+                        </div>
+                    </th:block>
+                </div>
+            </nav>
+        </div>
+        <div class="p-3 border-t border-gray-800/60 space-y-2">
+            <div class="flex items-center justify-between p-2 rounded-xl bg-gray-800/40 border border-gray-700/30">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-full bg-[#1060ff] flex items-center justify-center text-xs font-bold text-white shadow-sm" th:text="${#strings.substring(operatorName, 0, 1)}">관</div>
+                    <div class="text-left">
+                        <p class="text-xs font-semibold text-white" th:text="${operatorName}">홍길동</p>
+                        <p class="text-[10px] text-gray-400" th:text="${authEnabled} ? ${operatorRole} : '제주시 주차 관제팀'">제주시 주차 관제팀</p>
+                    </div>
+                </div>
+                <form th:if="${authEnabled}" th:action="@{/logout}" method="post" class="flex">
+                    <button type="submit" class="p-1 text-gray-400 hover:text-white transition-colors cursor-pointer" title="로그아웃" aria-label="로그아웃">
+                        <i data-lucide="log-out" class="w-[15px] h-[15px]"></i>
+                    </button>
+                </form>
+                <button th:unless="${authEnabled}" type="button" class="p-1 text-gray-400 hover:text-white transition-colors" title="로그아웃" aria-label="로그아웃">
+                    <i data-lucide="log-out" class="w-[15px] h-[15px]"></i>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+        <header class="h-16 bg-white border-b border-gray-100 px-6 flex items-center justify-between shrink-0 relative">
+            <div class="flex flex-col justify-center">
+                <div th:if="${pageCategory != pageTitle}" class="flex items-center gap-1 text-[11px] text-gray-500 mb-0.5">
+                    <span th:text="${pageCategory}">분류</span>
+                    <span>&gt;</span>
+                    <span class="font-medium text-gray-600" th:text="${pageTitle}">제목</span>
+                </div>
+                <div class="flex items-baseline gap-3">
+                    <h1 class="text-lg font-bold text-gray-900 tracking-tight" th:text="${pageTitle}">제목</h1>
+                    <span class="text-xs text-gray-500 font-normal" th:text="${pageDescription}">설명</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="relative" id="noti">
+                    <button type="button" id="noti-btn" class="relative p-2 text-gray-600 hover:bg-gray-100 rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 cursor-pointer" aria-label="알림" aria-haspopup="true" aria-expanded="false" aria-controls="noti-panel">
+                        <i data-lucide="bell" class="w-5 h-5"></i>
+                        <span id="noti-dot" class="hidden absolute top-1 right-1 w-2 h-2 bg-red-600 rounded-full ring-2 ring-white"></span>
+                    </button>
+                    <div id="noti-panel" class="hidden absolute right-0 top-11 w-[340px] bg-white rounded-xl shadow-2xl border border-gray-200 z-50 overflow-hidden text-xs font-sans"></div>
+                </div>
+            </div>
+        </header>
+        <main id="main-content" tabindex="-1" class="flex-1 outline-none relative overflow-y-auto bg-[#f8fafc] p-5">
+            <th:block th:replace="${content}"></th:block>
+        </main>
+    </div>
+</div>
+<div id="modal-root"></div>
+<div id="new-event-float" class="fixed bottom-6 right-6 z-40"></div>
+<div id="toasts" class="fixed right-6 top-20 z-[10000] flex flex-col gap-2"></div>
+<script th:src="@{/vendor/lucide.min.js}"></script>
+<script th:src="@{/js/common.js}"></script>
+<script th:src="@{/js/charts.js}"></script>
+<script th:src="@{/js/modals/parts.js}"></script>
+<script th:src="@{/js/modals/event-detail.js}"></script>
+<script th:src="@{/js/modals/sop-checklist.js}"></script>
+<script th:src="@{/js/modals/parking-detail.js}"></script>
+<script th:src="@{/js/modals/situation-detail.js}"></script>
+<script th:src="@{/js/modals/form.js}"></script>
+<script th:src="@{/js/modals/report.js}"></script>
+<th:block th:replace="${scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="net.jwsi.datahub.incident.mapper.ProcessHistoryMapper">
+
+    <insert id="insertHistory" useGeneratedKeys="true" keyProperty="prcsHstryNo" keyColumn="PRCS_HSTRY_NO">
+        INSERT INTO TB_JJ_EVT_PRCS_HSTRY (FNLEVT_NO, BFR_PRCS_STTS_CD, CHG_PRCS_STTS_CD, PRCR_ID, PRCS_DT, PRCS_MEMO)
+        VALUES (#{fnlevtNo}, #{bfrPrcsSttsCd}, #{chgPrcsSttsCd}, #{prcrId}, #{prcsDt}, #{prcsMemo})
+    </insert>
+
+    <select id="selectHistory" resultType="net.jwsi.datahub.incident.vo.ProcessHistory">
+        SELECT H.PRCS_HSTRY_NO, H.FNLEVT_NO, H.BFR_PRCS_STTS_CD, H.CHG_PRCS_STTS_CD, H.PRCR_ID, H.PRCS_DT, H.PRCS_MEMO,
+               (SELECT U.USER_NM FROM TB_JJ_USER_BSC U WHERE H.PRCR_ID IN (U.USER_MNG_NO, U.USER_ID) ORDER BY U.USER_MNG_NO = H.PRCR_ID DESC LIMIT 1) AS PRCR_NM
+          FROM TB_JJ_EVT_PRCS_HSTRY H
+         WHERE H.FNLEVT_NO = #{fnlevtNo}
+         ORDER BY H.PRCS_DT, H.PRCS_HSTRY_NO
+    </select>
+
+</mapper>

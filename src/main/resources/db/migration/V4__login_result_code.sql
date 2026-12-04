@@ -1,0 +1,6 @@
+INSERT INTO TB_JJ_SYS_CD (CD_GROUP_ID, CD_GROUP_NM, CD_GROUP_EXPLN, USE_YN, RGTR_ID, REG_DT)
+VALUES ('ACSS_RSLT_CD', '접속결과코드', '로그인 성공·거부 결과 코드', 'Y', 'SYSTEM', NOW());
+
+INSERT INTO TB_JJ_SYS_CD_DTL (CD_ID, CD_GROUP_ID, CD, CD_NM, CD_ENG_NM, CD_EXPLN, SORT_SN, USE_YN, RGTR_ID, REG_DT)
+VALUES ('ACSS_RSLT_CD_01', 'ACSS_RSLT_CD', '01', '로그인 성공', NULL, NULL, 1, 'Y', 'SYSTEM', NOW()),
+       ('ACSS_RSLT_CD_02', 'ACSS_RSLT_CD', '02', '접근 거부', NULL, '사용 중지 사용자 또는 허용 그룹 아님', 2, 'Y', 'SYSTEM', NOW());

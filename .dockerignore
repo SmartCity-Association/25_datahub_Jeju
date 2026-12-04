@@ -1,0 +1,14 @@
+.git
+.gradle
+.idea
+.run
+build
+out
+bin
+node_modules
+tools/__pycache__
+.env
+*.iml
+.DS_Store
+dist
+docs

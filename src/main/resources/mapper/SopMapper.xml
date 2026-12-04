@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="net.jwsi.datahub.sop.mapper.SopMapper">
+
+    <sql id="sopColumns">
+        S.SOP_MNG_NO, S.SOP_NM, S.STTN_CD, S.MIN_RISK_LVL_CD, S.SOP_EXPLN, S.PRRTY_RNKY_RNK, S.USE_YN,
+        S.APLCN_BGNG_YMD, S.APLCN_END_YMD,
+        (SELECT COUNT(*) FROM TB_JJ_SOP_CHKLST C WHERE C.SOP_MNG_NO = S.SOP_MNG_NO AND C.USE_YN = 'Y') AS ITEM_CNT
+    </sql>
+
+    <sql id="applicable">
+        S.USE_YN = 'Y'
+        AND (S.APLCN_BGNG_YMD IS NULL OR S.APLCN_BGNG_YMD &lt;= #{ymd})
+        AND (S.APLCN_END_YMD IS NULL OR S.APLCN_END_YMD &gt;= #{ymd})
+    </sql>
+
+    <select id="selectSopList" resultType="net.jwsi.datahub.sop.vo.Sop">
+        SELECT <include refid="sopColumns"/>
+          FROM TB_JJ_SOP_BSC S
+        <where>
+            <if test="sttnCd != null and sttnCd != ''">AND S.STTN_CD = #{sttnCd}</if>
+            <if test="minRiskLvlCd != null and minRiskLvlCd != ''">AND S.MIN_RISK_LVL_CD = #{minRiskLvlCd}</if>
+            <if test="useYn != null and useYn != ''">AND S.USE_YN = #{useYn}</if>
+        </where>
+         ORDER BY S.SOP_MNG_NO
+    </select>
+
+    <select id="selectSop" resultType="net.jwsi.datahub.sop.vo.Sop">
+        SELECT <include refid="sopColumns"/> FROM TB_JJ_SOP_BSC S WHERE S.SOP_MNG_NO = #{sopMngNo}
+    </select>
+
+    <select id="selectMappedSop" resultType="net.jwsi.datahub.sop.vo.Sop">
+        SELECT <include refid="sopColumns"/>
+          FROM TB_JJ_EVT_SOP_MPNG M
+          JOIN TB_JJ_SOP_BSC S ON S.SOP_MNG_NO = M.SOP_MNG_NO
+         WHERE M.STTN_CD = #{sttnCd} AND M.MIN_RISK_LVL_CD &lt;= #{riskLvlCd} AND M.USE_YN = 'Y'
+           AND <include refid="applicable"/>
+         ORDER BY M.MIN_RISK_LVL_CD DESC, S.PRRTY_RNKY_RNK, S.SOP_MNG_NO
+         LIMIT 1
+    </select>
+
+    <select id="selectFallbackSop" resultType="net.jwsi.datahub.sop.vo.Sop">
+        SELECT <include refid="sopColumns"/>
+          FROM TB_JJ_SOP_BSC S
+         WHERE S.STTN_CD = #{sttnCd} AND S.MIN_RISK_LVL_CD &lt;= #{riskLvlCd}
+           AND <include refid="applicable"/>
+         ORDER BY S.MIN_RISK_LVL_CD DESC, S.PRRTY_RNKY_RNK, S.SOP_MNG_NO
+         LIMIT 1
+    </select>
+
+    <insert id="insertSop" useGeneratedKeys="true" keyProperty="sopMngNo" keyColumn="SOP_MNG_NO">
+        INSERT INTO TB_JJ_SOP_BSC (SOP_NM, STTN_CD, MIN_RISK_LVL_CD, SOP_EXPLN, PRRTY_RNKY_RNK, USE_YN,
+               APLCN_BGNG_YMD, APLCN_END_YMD, RGTR_ID, REG_DT)
+        VALUES (#{sopNm}, #{sttnCd}, #{minRiskLvlCd}, #{sopExpln}, #{prrtyRnkyRnk}, #{useYn},
+               NULLIF(#{aplcnBgngYmd}, ''), NULLIF(#{aplcnEndYmd}, ''), #{userId}, NOW())
+    </insert>
+
+    <update id="updateSop">
+        UPDATE TB_JJ_SOP_BSC
+           SET SOP_NM = #{sopNm}, STTN_CD = #{sttnCd}, MIN_RISK_LVL_CD = #{minRiskLvlCd}, SOP_EXPLN = #{sopExpln},
+               PRRTY_RNKY_RNK = #{prrtyRnkyRnk}, USE_YN = #{useYn}, APLCN_BGNG_YMD = NULLIF(#{aplcnBgngYmd}, ''),
+               APLCN_END_YMD = NULLIF(#{aplcnEndYmd}, ''), MDFR_ID = #{userId}, MDFCN_DT = NOW()
+         WHERE SOP_MNG_NO = #{sopMngNo}
+    </update>
+
+    <select id="countMapping" resultType="int">
+        SELECT COUNT(*) FROM TB_JJ_EVT_SOP_MPNG WHERE STTN_CD = #{sttnCd} AND MIN_RISK_LVL_CD = #{minRiskLvlCd}
+    </select>
+
+    <insert id="insertMapping">
+        INSERT INTO TB_JJ_EVT_SOP_MPNG (STTN_CD, MIN_RISK_LVL_CD, SOP_MNG_NO, USE_YN, RGTR_ID, REG_DT)
+        VALUES (#{sttnCd}, #{minRiskLvlCd}, #{sopMngNo}, 'Y', #{userId}, NOW())
+    </insert>
+
+    <update id="moveMapping">
+        UPDATE TB_JJ_EVT_SOP_MPNG
+           SET STTN_CD = #{toSttnCd}, MIN_RISK_LVL_CD = #{toMinRiskLvlCd}, MDFR_ID = #{userId}, MDFCN_DT = NOW()
+         WHERE SOP_MNG_NO = #{sopMngNo} AND STTN_CD = #{fromSttnCd} AND MIN_RISK_LVL_CD = #{fromMinRiskLvlCd}
+    </update>
+
+    <select id="selectMappings" resultType="net.jwsi.datahub.sop.vo.SopMapping">
+        SELECT M.MPNG_NO, M.STTN_CD, M.MIN_RISK_LVL_CD, M.SOP_MNG_NO, S.SOP_NM, M.USE_YN
+          FROM TB_JJ_EVT_SOP_MPNG M
+          JOIN TB_JJ_SOP_BSC S ON S.SOP_MNG_NO = M.SOP_MNG_NO
+         ORDER BY M.STTN_CD, M.MIN_RISK_LVL_CD
+    </select>
+
+</mapper>

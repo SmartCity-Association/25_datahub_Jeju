@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="net.jwsi.datahub.ingest.mapper.RawEventMapper">
+
+    <sql id="rawUnion">
+        SELECT 'VIDEO' AS SENSOR_KIND, 'VURIX' AS SOU_TYPE, V.VIDEO_EVT_NO AS EVT_NO, V.ZONE_ID,
+               V.VIDEO_EVT_TYPE_CD AS EVT_TYPE_CD, NULL AS DRCT_CD, CAST(NULL AS DECIMAL(5,2)) AS SMLRT_RT,
+               CAST(NULL AS DECIMAL(8,2)) AS CO_CNCN, V.OCRN_DT, V.RCPTN_DT
+          FROM TB_JJ_VIDEO_ANLYS_EVT V
+        UNION ALL
+        SELECT 'SOUND', 'SOUND', S.SND_EVT_NO, S.ZONE_ID, S.SND_EVT_TYPE_CD, S.DRCT_CD, S.SMLRT_RT, NULL,
+               S.OCRN_DT, S.RCPTN_DT
+          FROM TB_JJ_SND_ANLYS_EVT S
+        UNION ALL
+        SELECT 'CO2', 'CO2', C.CO_EVT_NO, C.ZONE_ID, NULL, NULL, NULL, C.CO_CNCN, C.OCRN_DT, C.RCPTN_DT
+          FROM TB_JJ_CO_DTCT_EVT C
+    </sql>
+
+    <sql id="rawSelect">
+        SELECT R.SENSOR_KIND, R.EVT_NO, R.ZONE_ID, Z.ZONE_NM, Z.PRK_MNG_ID, PL.PKLT_NM, R.EVT_TYPE_CD,
+               CD.CD_NM AS EVT_TYPE_NM, R.DRCT_CD, R.SMLRT_RT, R.CO_CNCN, R.OCRN_DT, R.RCPTN_DT,
+               E.EVT_ID, E.EVT_TYPE_CD AS NORM_EVT_TYPE_CD, E.EVT_SCR, E.EVT_PRCS_STTS_CD,
+               E.DVC_MNG_NO, D.DVC_NM,
+               (SELECT SE.STTN_ID FROM TB_JJ_STTN_EVT SE WHERE SE.EVT_ID = E.EVT_ID ORDER BY SE.CRT_DT LIMIT 1) AS STTN_ID,
+               (SELECT F.FNLEVT_NO FROM TB_JJ_STTN_EVT SE JOIN TB_JJ_FNLEVT_BSC F ON F.STTN_ID = SE.STTN_ID
+                 WHERE SE.EVT_ID = E.EVT_ID LIMIT 1) AS FNLEVT_NO
+          FROM (<include refid="rawUnion"/>) R
+          LEFT JOIN TB_JJ_PKLT_ZONE Z ON Z.ZONE_ID = R.ZONE_ID
+          LEFT JOIN TB_JJ_PKLT_FACLT PL ON PL.PRK_MNG_ID = Z.PRK_MNG_ID
+          LEFT JOIN TB_JJ_SYS_CD_DTL CD
+            ON CD.CD_GROUP_ID = CASE R.SENSOR_KIND WHEN 'VIDEO' THEN 'VIDEO_EVT_TYPE_CD' WHEN 'SOUND' THEN 'SND_EVT_TYPE_CD' END
+           AND CD.CD = R.EVT_TYPE_CD
+          LEFT JOIN TB_JJ_EVT E ON E.SOU_EVT_TYPE_CD = R.SOU_TYPE AND E.SOU_EVT_ID = R.EVT_NO
+          LEFT JOIN TB_JJ_DVC_BSC D ON D.DVC_MNG_NO = E.DVC_MNG_NO
+    </sql>
+
+    <sql id="listWhere">
+        <where>
+            R.OCRN_DT &gt;= #{fromYmd} AND R.OCRN_DT &lt; #{toYmdExclusive}
+            <if test="sensorKind != null and sensorKind != ''">AND R.SENSOR_KIND = #{sensorKind}</if>
+            <if test="prkMngId != null and prkMngId != ''">AND Z.PRK_MNG_ID = #{prkMngId}</if>
+            <if test="pkltNm != null and pkltNm != ''">AND PL.PKLT_NM LIKE CONCAT('%', #{pkltNm}, '%')</if>
+            <if test="zoneId != null and zoneId != ''">AND R.ZONE_ID = #{zoneId}</if>
+            <if test="evtTypeCd != null and evtTypeCd != ''">AND R.EVT_TYPE_CD = #{evtTypeCd}</if>
+        </where>
+    </sql>
+
+    <insert id="insertVideo" useGeneratedKeys="true" keyProperty="evtNo" keyColumn="VIDEO_EVT_NO">
+        INSERT INTO TB_JJ_VIDEO_ANLYS_EVT (ZONE_ID, VIDEO_EVT_TYPE_CD, OCRN_DT, RCPTN_DT)
+        VALUES (#{zoneId}, #{evtTypeCd}, #{ocrnDt}, #{rcptnDt})
+    </insert>
+
+    <insert id="insertSound" useGeneratedKeys="true" keyProperty="evtNo" keyColumn="SND_EVT_NO">
+        INSERT INTO TB_JJ_SND_ANLYS_EVT (ZONE_ID, SND_EVT_TYPE_CD, DRCT_CD, SMLRT_RT, OCRN_DT, RCPTN_DT)
+        VALUES (#{zoneId}, #{evtTypeCd}, #{drctCd}, #{smlrtRt}, #{ocrnDt}, #{rcptnDt})
+    </insert>
+
+    <insert id="insertCo2" useGeneratedKeys="true" keyProperty="evtNo" keyColumn="CO_EVT_NO">
+        INSERT INTO TB_JJ_CO_DTCT_EVT (ZONE_ID, CO_CNCN, OCRN_DT, RCPTN_DT)
+        VALUES (#{zoneId}, #{coCncn}, #{ocrnDt}, #{rcptnDt})
+    </insert>
+
+    <select id="selectBySituation" resultType="net.jwsi.datahub.ingest.vo.RawEvent">
+        <include refid="rawSelect"/>
+         WHERE E.EVT_ID IN (SELECT SE.EVT_ID FROM TB_JJ_STTN_EVT SE WHERE SE.STTN_ID = #{sttnId})
+         ORDER BY R.OCRN_DT
+    </select>
+
+    <select id="selectList" resultType="net.jwsi.datahub.ingest.vo.RawEvent">
+        <include refid="rawSelect"/>
+        <include refid="listWhere"/>
+         ORDER BY R.OCRN_DT DESC, R.EVT_NO DESC
+         LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+
+    <select id="countList" resultType="long">
+        SELECT COUNT(*)
+          FROM (<include refid="rawUnion"/>) R
+          LEFT JOIN TB_JJ_PKLT_ZONE Z ON Z.ZONE_ID = R.ZONE_ID
+          LEFT JOIN TB_JJ_PKLT_FACLT PL ON PL.PRK_MNG_ID = Z.PRK_MNG_ID
+        <include refid="listWhere"/>
+    </select>
+
+    <select id="selectLastOcrnDt" resultType="java.time.LocalDateTime">
+        <choose>
+            <when test="sensorKind == 'VIDEO'">SELECT MAX(OCRN_DT) FROM TB_JJ_VIDEO_ANLYS_EVT</when>
+            <when test="sensorKind == 'SOUND'">SELECT MAX(OCRN_DT) FROM TB_JJ_SND_ANLYS_EVT</when>
+            <otherwise>SELECT MAX(OCRN_DT) FROM TB_JJ_CO_DTCT_EVT</otherwise>
+        </choose>
+    </select>
+
+    <select id="selectSnapshotKey" resultType="net.jwsi.datahub.ingest.vo.RawEvent">
+        <choose>
+            <when test="sensorKind == 'VIDEO'">
+                SELECT R.OCRN_DT, E.DVC_MNG_NO
+                  FROM TB_JJ_VIDEO_ANLYS_EVT R
+                  JOIN TB_JJ_EVT E ON E.SOU_EVT_TYPE_CD = 'VURIX' AND E.SOU_EVT_ID = R.VIDEO_EVT_NO
+                 WHERE R.VIDEO_EVT_NO = #{evtNo}
+            </when>
+            <otherwise>
+                SELECT R.OCRN_DT, E.DVC_MNG_NO
+                  FROM TB_JJ_SND_ANLYS_EVT R
+                  JOIN TB_JJ_EVT E ON E.SOU_EVT_TYPE_CD = 'SOUND' AND E.SOU_EVT_ID = R.SND_EVT_NO
+                 WHERE R.SND_EVT_NO = #{evtNo}
+            </otherwise>
+        </choose>
+         LIMIT 1
+    </select>
+
+</mapper>

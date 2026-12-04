@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="net.jwsi.datahub.incident.mapper.IncidentStatsMapper">
+
+    <sql id="statsFrom">
+          FROM TB_JJ_FNLEVT_BSC F
+          JOIN TB_JJ_PKLT_ZONE Z ON Z.ZONE_ID = F.ZONE_ID
+         WHERE F.OCRN_DT &gt;= #{from} AND F.OCRN_DT &lt; #{to}
+        <if test="prkMngId != null and prkMngId != ''">AND Z.PRK_MNG_ID = #{prkMngId}</if>
+    </sql>
+
+    <sql id="timedEvents">
+        SELECT F.FNLEVT_NO, Z.PRK_MNG_ID, F.PRCS_STTS_CD, F.RISK_LVL_CD, F.OCRN_DT, F.CMPTN_DT,
+               (SELECT MIN(H.PRCS_DT) FROM TB_JJ_EVT_PRCS_HSTRY H
+                 WHERE H.FNLEVT_NO = F.FNLEVT_NO AND H.CHG_PRCS_STTS_CD = '02') AS CONFIRM_DT,
+               (SELECT MAX(S.FLFMT_DT) FROM TB_JJ_SOP_FLFMT_HSTRY S
+                 WHERE S.FNLEVT_NO = F.FNLEVT_NO AND S.FLFMT_YN = 'Y') AS ACTION_DT
+    </sql>
+
+    <select id="statsByColumn" resultType="map">
+        SELECT
+        <choose>
+            <when test="column == 'STTN_CD'">F.STTN_CD</when>
+            <when test="column == 'PRCS_STTS_CD'">F.PRCS_STTS_CD</when>
+            <when test="column == 'ZONE_ID'">F.ZONE_ID</when>
+            <otherwise>F.RISK_LVL_CD</otherwise>
+        </choose> AS code, COUNT(*) AS cnt
+        <include refid="statsFrom"/>
+         GROUP BY code
+         ORDER BY code
+    </select>
+
+    <select id="statsByLot" resultType="map">
+        SELECT P.PRK_MNG_ID AS prkMngId, P.PKLT_NM AS pkltNm,
+               COUNT(X.FNLEVT_NO) AS totalCnt,
+               COALESCE(SUM(X.RISK_LVL_CD IN ('03', '04')), 0) AS highCnt,
+               COALESCE(SUM(X.PRCS_STTS_CD = '03'), 0) AS doneCnt,
+               COALESCE(SUM(X.PRCS_STTS_CD = '04'), 0) AS falseCnt,
+               ROUND(AVG(TIMESTAMPDIFF(SECOND, X.OCRN_DT, X.CONFIRM_DT))) AS avgConfirmSec,
+               ROUND(AVG(TIMESTAMPDIFF(SECOND, X.CONFIRM_DT, X.ACTION_DT))) AS avgActionSec,
+               ROUND(AVG(CASE WHEN X.PRCS_STTS_CD = '03' THEN TIMESTAMPDIFF(SECOND, X.ACTION_DT, X.CMPTN_DT) END)) AS avgCloseSec,
+               ROUND(AVG(CASE WHEN X.PRCS_STTS_CD = '03' THEN TIMESTAMPDIFF(SECOND, X.OCRN_DT, X.CMPTN_DT) END)) AS avgTotalSec
+          FROM TB_JJ_PKLT_FACLT P
+          LEFT JOIN (<include refid="timedEvents"/>
+                       FROM TB_JJ_FNLEVT_BSC F
+                       JOIN TB_JJ_PKLT_ZONE Z ON Z.ZONE_ID = F.ZONE_ID
+                      WHERE F.OCRN_DT &gt;= #{from} AND F.OCRN_DT &lt; #{to}) X
+            ON X.PRK_MNG_ID = P.PRK_MNG_ID
+         GROUP BY P.PRK_MNG_ID, P.PKLT_NM
+         ORDER BY P.PRK_MNG_ID
+    </select>
+
+    <select id="statsDaily" resultType="map">
+        SELECT DATE_FORMAT(F.OCRN_DT, '%Y-%m-%d') AS ymd, F.RISK_LVL_CD AS riskLvlCd, COUNT(*) AS cnt
+        <include refid="statsFrom"/>
+         GROUP BY ymd, riskLvlCd
+         ORDER BY ymd, riskLvlCd
+    </select>
+
+    <select id="statsHourly" resultType="map">
+        SELECT HOUR(F.OCRN_DT) AS hour, F.RISK_LVL_CD AS riskLvlCd, COUNT(*) AS cnt
+        <include refid="statsFrom"/>
+         GROUP BY hour, riskLvlCd
+         ORDER BY hour, riskLvlCd
+    </select>
+
+    <select id="statsOpenByRisk" resultType="map">
+        SELECT F.RISK_LVL_CD AS code, COUNT(*) AS cnt, COALESCE(SUM(F.OCRN_DT &lt; #{today}), 0) AS beforeCnt
+          FROM TB_JJ_FNLEVT_BSC F
+          JOIN TB_JJ_PKLT_ZONE Z ON Z.ZONE_ID = F.ZONE_ID
+         WHERE F.PRCS_STTS_CD IN ('01', '02')
+         GROUP BY code
+         ORDER BY code
+    </select>
+
+    <select id="statsProcessingTime" resultType="map">
+        SELECT COUNT(*) AS totalCnt,
+               COALESCE(SUM(X.PRCS_STTS_CD = '03'), 0) AS doneCnt,
+               COALESCE(SUM(X.PRCS_STTS_CD = '04'), 0) AS falseCnt,
+               COALESCE(SUM(X.PRCS_STTS_CD IN ('01', '02')), 0) AS openCnt,
+               COALESCE(SUM(X.RISK_LVL_CD IN ('03', '04')), 0) AS highCnt,
+               ROUND(AVG(TIMESTAMPDIFF(SECOND, X.OCRN_DT, X.CONFIRM_DT))) AS avgConfirmSec,
+               ROUND(AVG(TIMESTAMPDIFF(SECOND, X.CONFIRM_DT, X.ACTION_DT))) AS avgActionSec,
+               ROUND(AVG(CASE WHEN X.PRCS_STTS_CD = '03' THEN TIMESTAMPDIFF(SECOND, X.ACTION_DT, X.CMPTN_DT) END)) AS avgCloseSec,
+               ROUND(AVG(CASE WHEN X.PRCS_STTS_CD = '03' THEN TIMESTAMPDIFF(SECOND, X.OCRN_DT, X.CMPTN_DT) END)) AS avgTotalSec
+          FROM (<include refid="timedEvents"/>
+                <include refid="statsFrom"/>) X
+    </select>
+
+</mapper>

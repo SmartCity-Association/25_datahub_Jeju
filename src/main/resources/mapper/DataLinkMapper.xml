@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="net.jwsi.datahub.master.mapper.DataLinkMapper">
+
+    <sql id="linkStatus">
+        CASE WHEN L.LINK_STTS_CD = '01'
+                  AND (COALESCE(L.COLL_CYC_MIN, 0) &gt; 0 OR #{realtimePolling})
+                  AND L.MDFCN_DT &lt; NOW() - INTERVAL (CASE WHEN COALESCE(L.COLL_CYC_MIN, 0) &gt; 0 THEN L.COLL_CYC_MIN * 2 ELSE 1 END) MINUTE
+             THEN '04' ELSE L.LINK_STTS_CD END
+    </sql>
+
+    <select id="selectDataLinkList" resultType="net.jwsi.datahub.master.vo.DataLink">
+        SELECT L.LINK_STTS_MNG_NO, L.LINK_DATA_TYPE_CD, L.PRK_MNG_ID, PL.PKLT_NM, L.LINK_INFO_NM, L.LINK_INFO_SE_CD,
+               L.LINK_MTHD_CD, L.PVSN_INST_NM, L.USE_INST_NM, L.COLL_CYC_MIN, <include refid="linkStatus"/> AS LINK_STTS_CD,
+               L.ERR_CN, L.MDFCN_DT
+          FROM TB_JJ_DATA_LINK_STTS L
+          LEFT JOIN TB_JJ_PKLT_FACLT PL ON PL.PRK_MNG_ID = L.PRK_MNG_ID
+        <where>
+            <if test="linkDataTypeCd != null and linkDataTypeCd != ''">AND L.LINK_DATA_TYPE_CD = #{linkDataTypeCd}</if>
+            <if test="linkSttsCd != null and linkSttsCd != ''">AND <include refid="linkStatus"/> = #{linkSttsCd}</if>
+            <if test="linkInfoNm != null and linkInfoNm != ''">AND L.LINK_INFO_NM LIKE CONCAT('%', #{linkInfoNm}, '%')</if>
+        </where>
+         ORDER BY L.LINK_DATA_TYPE_CD, L.LINK_STTS_MNG_NO
+    </select>
+
+    <update id="updateEventLinkDt">
+        UPDATE TB_JJ_DATA_LINK_STTS
+           SET MDFCN_DT = NOW(), MDFR_ID = #{userId}
+         WHERE LINK_DATA_TYPE_CD = '04'
+           AND (PRK_MNG_ID = #{prkMngId} OR PRK_MNG_ID IS NULL)
+    </update>
+
+    <update id="updateLinkStatus">
+        UPDATE TB_JJ_DATA_LINK_STTS
+           SET LINK_STTS_CD = #{linkSttsCd}, ERR_CN = #{errCn}, MDFR_ID = #{userId}, MDFCN_DT = NOW()
+         WHERE LINK_DATA_TYPE_CD = #{linkDataTypeCd}
+    </update>
+
+</mapper>

@@ -1,0 +1,15 @@
+{
+  "name": "datahub-2026-web",
+  "private": true,
+  "scripts": {
+    "css": "tailwindcss -i src/main/frontend/app.css -o src/main/resources/static/css/app.css --minify && node src/main/frontend/w3c.mjs",
+    "css:watch": "tailwindcss -i src/main/frontend/app.css -o src/main/resources/static/css/app.css --watch",
+    "vendor": "node src/main/frontend/vendor.mjs && node src/main/frontend/w3c.mjs"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.3",
+    "leaflet": "^1.9.4",
+    "lucide": "^1.46.0",
+    "tailwindcss": "^4.3.3"
+  }
+}

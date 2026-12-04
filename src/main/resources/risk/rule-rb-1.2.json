@@ -1,0 +1,1168 @@
+{
+  "formula": "EventScore=min(100,max(0,ROUND_HALF_UP(BaseScore*QualityFactor)+TrendBonus+RepeatBonus)); RawRiskScore=min(100,max(0,B+X+C)); FinalRiskScore=max(LowerBound_or_0,min(RawRiskScore,UpperBound_or_100))",
+  "eventScore": {
+    "rounding": "일반 반올림",
+    "clamp": [
+      0,
+      100
+    ]
+  },
+  "quality": {
+    "general": {
+      "valid": 1.0,
+      "degraded": 0.8,
+      "unknown": 0.6,
+      "invalid": "exclude"
+    },
+    "sound": "general_factor * similarity_factor"
+  },
+  "crossSource": {
+    "1": 0,
+    "2": 10,
+    "3": 20
+  },
+  "chargeContext": {
+    "valid_charging_same_bay_related_safety_event": 5,
+    "otherwise": 0
+  },
+  "caps": {
+    "VENTILATION": 79,
+    "EV_CHARGER_FAULT": 39,
+    "EV_OCCUPANCY": 39,
+    "LOW_SIMILARITY_SOUND_SINGLE": 39,
+    "MONITORING_GAP": 59,
+    "OTHER": 59,
+    "SINGLE_SOURCE_NON_FIRE": 79
+  },
+  "floors": {
+    "VURIX_ACTIVE_FIRE": 80,
+    "SOUND_EXPLOSION_Z_GE_0_85": 80,
+    "SOUND_STRUCTURED_CALL_Z_GE_0_85": 80
+  },
+  "eventWindowsSec": {
+    "fire": 60,
+    "human": 60,
+    "collision": 90,
+    "security": 120,
+    "co2": 300,
+    "deviceFault": 300
+  },
+  "operationalDefaults": {
+    "clockSkewToleranceSec": 5,
+    "dedupWindowSec": 3,
+    "lateArrivalReevaluateSec": 300,
+    "co2MaxSampleGapMin": 10,
+    "occupancyGraceMin": 30
+  },
+  "ruleTemplates": [
+    {
+      "category": "EVENT_BASE",
+      "sourceType": "VURIX",
+      "eventType": "FIRE",
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": 100,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "meaning": "화재·연기"
+      }
+    },
+    {
+      "category": "EVENT_BASE",
+      "sourceType": "VURIX",
+      "eventType": "VIOLENCE",
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": 90,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "meaning": "폭력"
+      }
+    },
+    {
+      "category": "EVENT_BASE",
+      "sourceType": "VURIX",
+      "eventType": "FALL",
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": 90,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "meaning": "쓰러짐"
+      }
+    },
+    {
+      "category": "EVENT_BASE",
+      "sourceType": "VURIX",
+      "eventType": "VEHICLE_ACCIDENT",
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": 90,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "meaning": "차량사고"
+      }
+    },
+    {
+      "category": "EVENT_BASE",
+      "sourceType": "VURIX",
+      "eventType": "INTRUSION",
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": 80,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "meaning": "침입"
+      }
+    },
+    {
+      "category": "EVENT_BASE",
+      "sourceType": "VURIX",
+      "eventType": "REVERSE_DRIVING",
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": 80,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "meaning": "역주행"
+      }
+    },
+    {
+      "category": "EVENT_BASE",
+      "sourceType": "VURIX",
+      "eventType": "MANHOLE_OPEN",
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": 80,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "meaning": "맨홀 열림"
+      }
+    },
+    {
+      "category": "EVENT_BASE",
+      "sourceType": "VURIX",
+      "eventType": "EMERGENCY_BELL",
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": 70,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "meaning": "비상벨"
+      }
+    },
+    {
+      "category": "EVENT_BASE",
+      "sourceType": "VURIX",
+      "eventType": "CAMERA_DAMAGE",
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": 70,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "meaning": "카메라 훼손"
+      }
+    },
+    {
+      "category": "EVENT_BASE",
+      "sourceType": "VURIX",
+      "eventType": "CONGESTION",
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": 60,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "meaning": "혼잡"
+      }
+    },
+    {
+      "category": "EVENT_BASE",
+      "sourceType": "VURIX",
+      "eventType": "LONG_STOP",
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": 60,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "meaning": "장기정지"
+      }
+    },
+    {
+      "category": "EVENT_BASE",
+      "sourceType": "VURIX",
+      "eventType": "BLACKOUT",
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": 50,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "meaning": "블랙아웃"
+      }
+    },
+    {
+      "category": "EVENT_BASE",
+      "sourceType": "VURIX",
+      "eventType": "CAMERA_DISCONNECTED",
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": 50,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "meaning": "카메라 연결끊김"
+      }
+    },
+    {
+      "category": "EVENT_BASE",
+      "sourceType": "VURIX",
+      "eventType": "MOTION",
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": 20,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "meaning": "모션"
+      }
+    },
+    {
+      "category": "EVENT_BASE",
+      "sourceType": "VURIX",
+      "eventType": "PARKING",
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": 20,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "meaning": "주차"
+      }
+    },
+    {
+      "category": "EVENT_BASE",
+      "sourceType": "VURIX",
+      "eventType": "ENTRY_EXIT",
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": 20,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "meaning": "출입"
+      }
+    },
+    {
+      "category": "EVENT_BASE",
+      "sourceType": "SOUND",
+      "eventType": "EXPLOSION",
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": 100,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "meaning": "폭발"
+      }
+    },
+    {
+      "category": "EVENT_BASE",
+      "sourceType": "SOUND",
+      "eventType": "STRUCTURED_CALL",
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": 95,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "meaning": "구조요청"
+      }
+    },
+    {
+      "category": "EVENT_BASE",
+      "sourceType": "SOUND",
+      "eventType": "VEHICLE_COLLISION",
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": 85,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "meaning": "차량 충돌"
+      }
+    },
+    {
+      "category": "EVENT_BASE",
+      "sourceType": "SOUND",
+      "eventType": "SCREAM",
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": 80,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "meaning": "비명"
+      }
+    },
+    {
+      "category": "EVENT_BASE",
+      "sourceType": "SOUND",
+      "eventType": "GLASS_BREAK",
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": 75,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "meaning": "유리 깨짐"
+      }
+    },
+    {
+      "category": "EVENT_BASE",
+      "sourceType": "SOUND",
+      "eventType": "SUDDEN_BRAKE",
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": 65,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "meaning": "급정거"
+      }
+    },
+    {
+      "category": "EVENT_BASE",
+      "sourceType": "SOUND",
+      "eventType": "HORN",
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": 35,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "meaning": "경적"
+      }
+    },
+    {
+      "category": "EVENT_BASE",
+      "sourceType": "EV_CHARGER",
+      "eventType": "COMM_LOSS",
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": 30,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "meaning": "충전기 통신이상"
+      }
+    },
+    {
+      "category": "EVENT_BASE",
+      "sourceType": "EV_CHARGER",
+      "eventType": "STOPPED",
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": 30,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "meaning": "충전기 운영중지"
+      }
+    },
+    {
+      "category": "EVENT_BASE",
+      "sourceType": "EV_CHARGER",
+      "eventType": "INSPECTION",
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": 30,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "meaning": "충전기 점검중"
+      }
+    },
+    {
+      "category": "EVENT_BASE",
+      "sourceType": "DEVICE",
+      "eventType": "NO_RESPONSE",
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": 50,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "meaning": "음원·CO2 센서 일정 시간 무수신"
+      }
+    },
+    {
+      "category": "CO2_BASE",
+      "sourceType": "CO2",
+      "eventType": "CO2_CONCENTRATION",
+      "minValue": 0,
+      "maxValue": 799,
+      "situationCode": null,
+      "baseScore": 0,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "unit": "ppm"
+      }
+    },
+    {
+      "category": "CO2_BASE",
+      "sourceType": "CO2",
+      "eventType": "CO2_CONCENTRATION",
+      "minValue": 800,
+      "maxValue": 999,
+      "situationCode": null,
+      "baseScore": 10,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "unit": "ppm"
+      }
+    },
+    {
+      "category": "CO2_BASE",
+      "sourceType": "CO2",
+      "eventType": "CO2_CONCENTRATION",
+      "minValue": 1000,
+      "maxValue": 1499,
+      "situationCode": null,
+      "baseScore": 30,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "unit": "ppm"
+      }
+    },
+    {
+      "category": "CO2_BASE",
+      "sourceType": "CO2",
+      "eventType": "CO2_CONCENTRATION",
+      "minValue": 1500,
+      "maxValue": 1999,
+      "situationCode": null,
+      "baseScore": 55,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "unit": "ppm"
+      }
+    },
+    {
+      "category": "CO2_BASE",
+      "sourceType": "CO2",
+      "eventType": "CO2_CONCENTRATION",
+      "minValue": 2000,
+      "maxValue": 4999,
+      "situationCode": null,
+      "baseScore": 75,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "unit": "ppm"
+      }
+    },
+    {
+      "category": "CO2_BASE",
+      "sourceType": "CO2",
+      "eventType": "CO2_CONCENTRATION",
+      "minValue": 5000,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": 100,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "unit": "ppm"
+      }
+    },
+    {
+      "category": "GENERAL_QUALITY",
+      "sourceType": null,
+      "eventType": null,
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": null,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "condition": "VALID",
+        "factor": 1.0
+      }
+    },
+    {
+      "category": "GENERAL_QUALITY",
+      "sourceType": null,
+      "eventType": null,
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": null,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "condition": "DEGRADED",
+        "factor": 0.8
+      }
+    },
+    {
+      "category": "GENERAL_QUALITY",
+      "sourceType": null,
+      "eventType": null,
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": null,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "condition": "UNKNOWN",
+        "factor": 0.6
+      }
+    },
+    {
+      "category": "SOUND_Z_FACTOR",
+      "sourceType": "SOUND",
+      "eventType": null,
+      "minValue": 0.9,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": null,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "factor": 1.0
+      }
+    },
+    {
+      "category": "SOUND_Z_FACTOR",
+      "sourceType": "SOUND",
+      "eventType": null,
+      "minValue": 0.85,
+      "maxValue": 0.8999,
+      "situationCode": null,
+      "baseScore": null,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "factor": 0.9
+      }
+    },
+    {
+      "category": "SOUND_Z_FACTOR",
+      "sourceType": "SOUND",
+      "eventType": null,
+      "minValue": 0.7,
+      "maxValue": 0.8499,
+      "situationCode": null,
+      "baseScore": null,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "factor": 0.8
+      }
+    },
+    {
+      "category": "SOUND_Z_FACTOR",
+      "sourceType": "SOUND",
+      "eventType": null,
+      "minValue": 0.5,
+      "maxValue": 0.6999,
+      "situationCode": null,
+      "baseScore": null,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "factor": 0.6
+      }
+    },
+    {
+      "category": "SOUND_Z_FACTOR",
+      "sourceType": "SOUND",
+      "eventType": null,
+      "minValue": null,
+      "maxValue": 0.4999,
+      "situationCode": null,
+      "baseScore": null,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "factor": 0.4
+      }
+    },
+    {
+      "category": "CO2_TREND",
+      "sourceType": "CO2",
+      "eventType": null,
+      "minValue": 0,
+      "maxValue": 29,
+      "situationCode": null,
+      "baseScore": null,
+      "correctionScore": 0,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "unit": "ppm/min"
+      }
+    },
+    {
+      "category": "CO2_TREND",
+      "sourceType": "CO2",
+      "eventType": null,
+      "minValue": 30,
+      "maxValue": 59,
+      "situationCode": null,
+      "baseScore": null,
+      "correctionScore": 5,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "unit": "ppm/min"
+      }
+    },
+    {
+      "category": "CO2_TREND",
+      "sourceType": "CO2",
+      "eventType": null,
+      "minValue": 60,
+      "maxValue": 99,
+      "situationCode": null,
+      "baseScore": null,
+      "correctionScore": 10,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "unit": "ppm/min"
+      }
+    },
+    {
+      "category": "CO2_TREND",
+      "sourceType": "CO2",
+      "eventType": null,
+      "minValue": 100,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": null,
+      "correctionScore": 15,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "unit": "ppm/min"
+      }
+    },
+    {
+      "category": "REPEAT_BONUS",
+      "sourceType": null,
+      "eventType": null,
+      "minValue": 1,
+      "maxValue": 1,
+      "situationCode": null,
+      "baseScore": null,
+      "correctionScore": 0,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "unit": "count"
+      }
+    },
+    {
+      "category": "REPEAT_BONUS",
+      "sourceType": null,
+      "eventType": null,
+      "minValue": 2,
+      "maxValue": 2,
+      "situationCode": null,
+      "baseScore": null,
+      "correctionScore": 2,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "unit": "count"
+      }
+    },
+    {
+      "category": "REPEAT_BONUS",
+      "sourceType": null,
+      "eventType": null,
+      "minValue": 3,
+      "maxValue": 4,
+      "situationCode": null,
+      "baseScore": null,
+      "correctionScore": 4,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "unit": "count"
+      }
+    },
+    {
+      "category": "REPEAT_BONUS",
+      "sourceType": null,
+      "eventType": null,
+      "minValue": 5,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": null,
+      "correctionScore": 6,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "unit": "count"
+      }
+    },
+    {
+      "category": "CROSS_SOURCE",
+      "sourceType": null,
+      "eventType": null,
+      "minValue": 1,
+      "maxValue": 1,
+      "situationCode": null,
+      "baseScore": null,
+      "correctionScore": 0,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "unit": "independent_sources"
+      }
+    },
+    {
+      "category": "CROSS_SOURCE",
+      "sourceType": null,
+      "eventType": null,
+      "minValue": 2,
+      "maxValue": 2,
+      "situationCode": null,
+      "baseScore": null,
+      "correctionScore": 10,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "unit": "independent_sources"
+      }
+    },
+    {
+      "category": "CROSS_SOURCE",
+      "sourceType": null,
+      "eventType": null,
+      "minValue": 3,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": null,
+      "correctionScore": 20,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "unit": "independent_sources"
+      }
+    },
+    {
+      "category": "CHARGER_CONTEXT",
+      "sourceType": "EV_CHARGER",
+      "eventType": null,
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": null,
+      "correctionScore": 5,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "condition": "valid charging + same parking bay + fire/collision/human"
+      }
+    },
+    {
+      "category": "SITUATION_CAP",
+      "sourceType": null,
+      "eventType": null,
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": "VENTILATION",
+      "baseScore": null,
+      "correctionScore": null,
+      "upperLimit": 79,
+      "lowerLimit": null,
+      "parameters": {}
+    },
+    {
+      "category": "SITUATION_CAP",
+      "sourceType": null,
+      "eventType": null,
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": "EV_CHARGER_FAULT",
+      "baseScore": null,
+      "correctionScore": null,
+      "upperLimit": 39,
+      "lowerLimit": null,
+      "parameters": {}
+    },
+    {
+      "category": "SITUATION_CAP",
+      "sourceType": null,
+      "eventType": null,
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": "EV_OCCUPANCY",
+      "baseScore": null,
+      "correctionScore": null,
+      "upperLimit": 39,
+      "lowerLimit": null,
+      "parameters": {}
+    },
+    {
+      "category": "SITUATION_CAP",
+      "sourceType": "SOUND",
+      "eventType": "LOW_SIMILARITY_SINGLE",
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": "OTHER",
+      "baseScore": null,
+      "correctionScore": null,
+      "upperLimit": 39,
+      "lowerLimit": null,
+      "parameters": {
+        "condition": "valid sound event with Z<0.5, single independent source"
+      }
+    },
+    {
+      "category": "SITUATION_CAP",
+      "sourceType": null,
+      "eventType": null,
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": "MONITORING_GAP",
+      "baseScore": null,
+      "correctionScore": null,
+      "upperLimit": 59,
+      "lowerLimit": null,
+      "parameters": {}
+    },
+    {
+      "category": "SITUATION_CAP",
+      "sourceType": null,
+      "eventType": null,
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": "OTHER",
+      "baseScore": null,
+      "correctionScore": null,
+      "upperLimit": 59,
+      "lowerLimit": null,
+      "parameters": {
+        "meaning": "분류되지 않은 이벤트는 주의 단계까지"
+      }
+    },
+    {
+      "category": "SINGLE_SOURCE_CAP",
+      "sourceType": null,
+      "eventType": null,
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": null,
+      "correctionScore": null,
+      "upperLimit": 79,
+      "lowerLimit": null,
+      "parameters": {
+        "meaning": "독립 원천 1종만 감지되면 경계 단계까지 (화재 제외, 안전 하한 우선)",
+        "situations": [
+          "EV_CHARGER_COLLISION",
+          "HUMAN_EMERGENCY",
+          "SECURITY_DAMAGE"
+        ]
+      }
+    },
+    {
+      "category": "SAFETY_FLOOR",
+      "sourceType": "VURIX",
+      "eventType": "FIRE",
+      "minValue": null,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": null,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": 80,
+      "parameters": {}
+    },
+    {
+      "category": "SAFETY_FLOOR",
+      "sourceType": "SOUND",
+      "eventType": "EXPLOSION",
+      "minValue": 0.85,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": null,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": 80,
+      "parameters": {}
+    },
+    {
+      "category": "SAFETY_FLOOR",
+      "sourceType": "SOUND",
+      "eventType": "STRUCTURED_CALL",
+      "minValue": 0.85,
+      "maxValue": null,
+      "situationCode": null,
+      "baseScore": null,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": 80,
+      "parameters": {}
+    },
+    {
+      "category": "RISK_GRADE",
+      "sourceType": null,
+      "eventType": null,
+      "minValue": 0,
+      "maxValue": 19,
+      "situationCode": null,
+      "baseScore": null,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "grade": "NORMAL"
+      }
+    },
+    {
+      "category": "RISK_GRADE",
+      "sourceType": null,
+      "eventType": null,
+      "minValue": 20,
+      "maxValue": 39,
+      "situationCode": null,
+      "baseScore": null,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "grade": "WATCH"
+      }
+    },
+    {
+      "category": "RISK_GRADE",
+      "sourceType": null,
+      "eventType": null,
+      "minValue": 40,
+      "maxValue": 59,
+      "situationCode": null,
+      "baseScore": null,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "grade": "CAUTION"
+      }
+    },
+    {
+      "category": "RISK_GRADE",
+      "sourceType": null,
+      "eventType": null,
+      "minValue": 60,
+      "maxValue": 79,
+      "situationCode": null,
+      "baseScore": null,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "grade": "WARNING"
+      }
+    },
+    {
+      "category": "RISK_GRADE",
+      "sourceType": null,
+      "eventType": null,
+      "minValue": 80,
+      "maxValue": 100,
+      "situationCode": null,
+      "baseScore": null,
+      "correctionScore": null,
+      "upperLimit": null,
+      "lowerLimit": null,
+      "parameters": {
+        "grade": "CRITICAL"
+      }
+    }
+  ],
+  "situationConditions": {
+    "groups": {
+      "VURIX_FIRE": [
+        "FIRE",
+        "SMOKE"
+      ],
+      "VURIX_COLLISION": [
+        "VEHICLE_ACCIDENT",
+        "CHARGER_COLLISION"
+      ],
+      "VURIX_HUMAN": [
+        "FALL",
+        "VIOLENCE",
+        "EMERGENCY_BELL"
+      ],
+      "VURIX_SECURITY": [
+        "INTRUSION",
+        "FENCE_INTRUSION",
+        "THEFT",
+        "CAMERA_DAMAGE"
+      ],
+      "VURIX_MONITORING": [
+        "BLACKOUT",
+        "CAMERA_DISCONNECTED"
+      ],
+      "VURIX_OCCUPANCY": [
+        "PARKING",
+        "LONG_STOP",
+        "LONG_OCCUPANCY"
+      ],
+      "VURIX_CONGESTION": [
+        "CONGESTION"
+      ],
+      "VURIX_MOTION": [
+        "MOTION"
+      ],
+      "SOUND_FIRE": [
+        "EXPLOSION"
+      ],
+      "SOUND_COLLISION": [
+        "VEHICLE_COLLISION"
+      ],
+      "SOUND_HUMAN": [
+        "SCREAM",
+        "STRUCTURED_CALL"
+      ],
+      "SOUND_HUMAN_SUPPORT": [
+        "SUDDEN_BRAKE",
+        "VEHICLE_COLLISION"
+      ],
+      "SOUND_SECURITY": [
+        "GLASS_BREAK"
+      ],
+      "CHARGER_CHARGING": [
+        "CHARGING"
+      ],
+      "CHARGER_FAULT": [
+        "COMM_LOSS",
+        "STOPPED",
+        "INSPECTION"
+      ],
+      "CHARGER_IDLE": [
+        "AVAILABLE",
+        "COMPLETE"
+      ],
+      "NO_RESPONSE": [
+        "NO_RESPONSE"
+      ],
+      "INFORMATIONAL": [
+        "INFO",
+        "KEEP_ALIVE"
+      ],
+      "OTHER_EXCLUDED": [
+        "PARKING",
+        "LONG_STOP",
+        "LONG_OCCUPANCY"
+      ]
+    },
+    "thresholds": {
+      "Z_HIGH": 0.85,
+      "Z_SUPPORT": 0.7,
+      "Z_LOW_SIMILARITY": 0.5,
+      "CO2_VENTILATION": 1500,
+      "CO2_HIGH": 2000,
+      "RISE_VENTILATION": 30,
+      "RISE_HIGH": 60,
+      "OTHER_MIN_SCORE": 40
+    },
+    "flags": [
+      "COLLISION_ANY_ZONE"
+    ]
+  },
+  "changeLog": [
+    "RB-1.2: 기타 상한 59, 단일 원천 상한 79(화재 제외), 장기정차·주차 이벤트 기타 판정 제외, 비상벨 인명 긴급 분류, 충전기 이상 기본점수 30, 차량 충돌 전 구역 적용, 장비 무응답 기본점수 50"
+  ]
+}
