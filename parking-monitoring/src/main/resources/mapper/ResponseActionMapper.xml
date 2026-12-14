@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="net.jwsi.datahub.situation.mapper.ResponseActionMapper">
+
+    <insert id="insertAction">
+        INSERT INTO TB_JJ_CRSP_ACTN_HSTRY (CRSP_ACTN_ID, STTN_ID, ACTN_TYPE_CD, ACTN_STTS_CD, ACTN_TRGT, DMND_DT,
+               IDNTY_DT, ACTN_END_DT, ACTN_OPNN, OPRTR_ID)
+        VALUES (#{crspActnId}, #{sttnId}, #{actnTypeCd}, #{actnSttsCd}, #{actnTrgt}, #{dmndDt}, #{idntyDt}, #{actnEndDt},
+               #{actnOpnn}, #{oprtrId})
+    </insert>
+
+    <update id="acknowledgeActions">
+        UPDATE TB_JJ_CRSP_ACTN_HSTRY
+           SET ACTN_STTS_CD = 'ACKNOWLEDGED', IDNTY_DT = #{at}, OPRTR_ID = #{oprtrId},
+               ACTN_OPNN = COALESCE(#{opinion}, ACTN_OPNN)
+         WHERE STTN_ID = #{sttnId} AND ACTN_STTS_CD = 'REQUESTED'
+    </update>
+
+    <update id="finishActions">
+        UPDATE TB_JJ_CRSP_ACTN_HSTRY
+           SET ACTN_STTS_CD = #{status}, IDNTY_DT = COALESCE(IDNTY_DT, #{at}), ACTN_END_DT = #{at},
+               OPRTR_ID = COALESCE(#{oprtrId}, OPRTR_ID), ACTN_OPNN = COALESCE(#{opinion}, ACTN_OPNN)
+         WHERE STTN_ID = #{sttnId} AND ACTN_STTS_CD IN ('REQUESTED', 'ACKNOWLEDGED')
+    </update>
+
+    <select id="selectActions" resultType="net.jwsi.datahub.situation.vo.ResponseAction">
+        SELECT CRSP_ACTN_ID, STTN_ID, ACTN_TYPE_CD, ACTN_STTS_CD, ACTN_TRGT, DMND_DT, IDNTY_DT, ACTN_END_DT, ACTN_OPNN,
+               OPRTR_ID
+          FROM TB_JJ_CRSP_ACTN_HSTRY
+         WHERE STTN_ID = #{sttnId}
+         ORDER BY DMND_DT, CRSP_ACTN_ID
+    </select>
+
+</mapper>

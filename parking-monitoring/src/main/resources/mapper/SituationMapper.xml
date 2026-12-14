@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="net.jwsi.datahub.situation.mapper.SituationMapper">
+
+    <sql id="situationColumns">
+        S.STTN_ID, S.ZONE_ID, Z.ZONE_NM, Z.PRK_MNG_ID, PL.PKLT_NM, S.CHGR_MNG_NO, S.STTN_CD, S.RPRS_EVT_ID,
+        S.STTN_STTS_CD, S.FRST_OCRN_DT, S.LAST_MDFCN_DT, S.END_DT, S.NOW_RISK_SCR, S.NOW_RISK_GRD_CD, S.RUL_VER_ID,
+        S.CALC_STTS_CD,
+        (SELECT MAX(E.EVT_OCRN_DT) FROM TB_JJ_STTN_EVT SE JOIN TB_JJ_EVT E ON E.EVT_ID = SE.EVT_ID
+          WHERE SE.STTN_ID = S.STTN_ID AND SE.LNKG_YN = 'Y') AS LAST_EVT_DT,
+        (SELECT COUNT(*) FROM TB_JJ_STTN_EVT SE WHERE SE.STTN_ID = S.STTN_ID AND SE.LNKG_YN = 'Y') AS EVENT_CNT,
+        (SELECT F.FNLEVT_NO FROM TB_JJ_FNLEVT_BSC F WHERE F.STTN_ID = S.STTN_ID) AS FNLEVT_NO
+    </sql>
+
+    <sql id="situationFrom">
+          FROM TB_JJ_STTN S
+          JOIN TB_JJ_PKLT_ZONE Z ON Z.ZONE_ID = S.ZONE_ID
+          JOIN TB_JJ_PKLT_FACLT PL ON PL.PRK_MNG_ID = Z.PRK_MNG_ID
+    </sql>
+
+    <sql id="situationWhere">
+        <where>
+            S.FRST_OCRN_DT &gt;= #{fromYmd} AND S.FRST_OCRN_DT &lt; #{toYmdExclusive}
+            <if test="prkMngId != null and prkMngId != ''">AND Z.PRK_MNG_ID = #{prkMngId}</if>
+            <if test="zoneId != null and zoneId != ''">AND S.ZONE_ID = #{zoneId}</if>
+            <if test="sttnCd != null and sttnCd != ''">AND S.STTN_CD = #{sttnCd}</if>
+            <if test="sttnSttsCd != null and sttnSttsCd != ''">AND S.STTN_STTS_CD = #{sttnSttsCd}</if>
+            <if test="nowRiskGrdCd != null and nowRiskGrdCd != ''">AND S.NOW_RISK_GRD_CD = #{nowRiskGrdCd}</if>
+        </where>
+    </sql>
+
+    <select id="selectOpenSituations" resultType="net.jwsi.datahub.situation.vo.Situation">
+        SELECT <include refid="situationColumns"/>
+        <include refid="situationFrom"/>
+         WHERE S.ZONE_ID = #{zoneId} AND S.STTN_STTS_CD IN ('OPEN', 'UPDATED', 'ACKNOWLEDGED')
+         ORDER BY LAST_EVT_DT DESC, S.FRST_OCRN_DT DESC
+    </select>
+
+    <select id="selectSituation" resultType="net.jwsi.datahub.situation.vo.Situation">
+        SELECT <include refid="situationColumns"/>
+        <include refid="situationFrom"/>
+         WHERE S.STTN_ID = #{sttnId}
+    </select>
+
+    <insert id="insertSituation">
+        INSERT INTO TB_JJ_STTN (STTN_ID, ZONE_ID, CHGR_MNG_NO, STTN_CD, RPRS_EVT_ID, STTN_STTS_CD, FRST_OCRN_DT,
+               LAST_MDFCN_DT, END_DT, NOW_RISK_SCR, NOW_RISK_GRD_CD, RUL_VER_ID, CALC_STTS_CD)
+        VALUES (#{sttnId}, #{zoneId}, #{chgrMngNo}, #{sttnCd}, #{rprsEvtId}, #{sttnSttsCd}, #{frstOcrnDt},
+               #{lastMdfcnDt}, #{endDt}, #{nowRiskScr}, #{nowRiskGrdCd}, #{rulVerId}, #{calcSttsCd})
+    </insert>
+
+    <update id="updateSituation">
+        UPDATE TB_JJ_STTN
+           SET CHGR_MNG_NO = #{chgrMngNo}, STTN_CD = #{sttnCd}, RPRS_EVT_ID = #{rprsEvtId},
+               STTN_STTS_CD = #{sttnSttsCd}, FRST_OCRN_DT = #{frstOcrnDt}, LAST_MDFCN_DT = #{lastMdfcnDt},
+               NOW_RISK_SCR = #{nowRiskScr}, NOW_RISK_GRD_CD = #{nowRiskGrdCd}, RUL_VER_ID = #{rulVerId},
+               CALC_STTS_CD = #{calcSttsCd}
+         WHERE STTN_ID = #{sttnId} AND STTN_STTS_CD IN ('OPEN', 'UPDATED', 'ACKNOWLEDGED')
+    </update>
+
+    <select id="selectHoldingSituations" resultType="net.jwsi.datahub.situation.vo.Situation">
+        SELECT <include refid="situationColumns"/>
+        <include refid="situationFrom"/>
+         WHERE S.ZONE_ID = #{zoneId} AND S.STTN_STTS_CD IN ('OPEN', 'UPDATED', 'ACKNOWLEDGED')
+           AND EXISTS (SELECT 1 FROM TB_JJ_FNLEVT_BSC F WHERE F.STTN_ID = S.STTN_ID AND F.PRCS_STTS_CD IN ('01', '02'))
+           AND EXISTS (SELECT 1 FROM TB_JJ_STTN_EVT SE JOIN TB_JJ_EVT E ON E.EVT_ID = SE.EVT_ID
+                        WHERE SE.STTN_ID = S.STTN_ID AND SE.LNKG_YN = 'Y' AND E.EVT_OCRN_DT &gt;= #{since})
+         ORDER BY S.LAST_MDFCN_DT DESC
+    </select>
+
+    <select id="selectIdleSituations" resultType="net.jwsi.datahub.situation.vo.Situation">
+        SELECT <include refid="situationColumns"/>
+        <include refid="situationFrom"/>
+         WHERE S.STTN_STTS_CD IN ('OPEN', 'UPDATED', 'ACKNOWLEDGED') AND S.LAST_MDFCN_DT &lt; #{before}
+           AND NOT EXISTS (SELECT 1 FROM TB_JJ_FNLEVT_BSC F WHERE F.STTN_ID = S.STTN_ID AND F.PRCS_STTS_CD IN ('01', '02'))
+           AND NOT EXISTS (SELECT 1 FROM TB_JJ_STTN_EVT SE JOIN TB_JJ_EVT E ON E.EVT_ID = SE.EVT_ID
+                            WHERE SE.STTN_ID = S.STTN_ID AND SE.LNKG_YN = 'Y' AND E.EVT_OCRN_DT &gt;= #{before})
+         ORDER BY S.LAST_MDFCN_DT
+    </select>
+
+    <update id="closeIdleSituation">
+        UPDATE TB_JJ_STTN
+           SET STTN_STTS_CD = 'CLOSED', END_DT = #{endDt}, LAST_MDFCN_DT = #{endDt}
+         WHERE STTN_ID = #{sttnId} AND STTN_STTS_CD IN ('OPEN', 'UPDATED', 'ACKNOWLEDGED')
+           AND LAST_MDFCN_DT &lt; #{before}
+           AND NOT EXISTS (SELECT 1 FROM TB_JJ_FNLEVT_BSC F
+                            WHERE F.STTN_ID = TB_JJ_STTN.STTN_ID AND F.PRCS_STTS_CD IN ('01', '02'))
+    </update>
+
+    <update id="updateSituationStatus">
+        UPDATE TB_JJ_STTN
+           SET STTN_STTS_CD = #{sttnSttsCd}, END_DT = COALESCE(#{endDt}, END_DT), LAST_MDFCN_DT = NOW()
+         WHERE STTN_ID = #{sttnId}
+    </update>
+
+    <insert id="insertSituationEvent">
+        INSERT IGNORE INTO TB_JJ_STTN_EVT (STTN_EVT_ID, STTN_ID, EVT_ID, BSS_ROLE_CD, LNKG_YN, TM_DIFF_VL, EXCL_RSN, CRT_DT)
+        VALUES (#{sttnEvtId}, #{sttnId}, #{evtId}, #{bssRoleCd}, #{lnkgYn}, #{tmDiffVl}, #{exclRsn}, NOW())
+    </insert>
+
+    <update id="updateSituationEventRole">
+        UPDATE TB_JJ_STTN_EVT
+           SET BSS_ROLE_CD = #{bssRoleCd}, LNKG_YN = #{lnkgYn}, TM_DIFF_VL = #{tmDiffVl}, EXCL_RSN = #{exclRsn}
+         WHERE STTN_ID = #{sttnId} AND EVT_ID = #{evtId}
+    </update>
+
+    <select id="selectSituationList" resultType="net.jwsi.datahub.situation.vo.Situation">
+        SELECT <include refid="situationColumns"/>
+        <include refid="situationFrom"/>
+        <include refid="situationWhere"/>
+         ORDER BY S.FRST_OCRN_DT DESC, S.STTN_ID DESC
+         LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+
+    <select id="countSituationList" resultType="long">
+        SELECT COUNT(*)
+        <include refid="situationFrom"/>
+        <include refid="situationWhere"/>
+    </select>
+
+</mapper>

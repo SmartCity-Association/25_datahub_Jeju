@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="net.jwsi.datahub.sop.mapper.SopChecklistMapper">
+
+    <select id="selectChecklist" resultType="net.jwsi.datahub.sop.vo.SopChecklistItem">
+        SELECT CHKLST_NO, SOP_MNG_NO, STEP_SN, ARTCL_CN, ESNTL_YN, USE_YN
+          FROM TB_JJ_SOP_CHKLST
+         WHERE SOP_MNG_NO = #{sopMngNo} AND USE_YN = 'Y'
+         ORDER BY STEP_SN
+    </select>
+
+    <select id="selectChecklistForEvent" resultType="net.jwsi.datahub.sop.vo.SopChecklistItem">
+        SELECT C.CHKLST_NO, C.SOP_MNG_NO, C.STEP_SN, C.ARTCL_CN, C.ESNTL_YN, C.USE_YN,
+               H.FLFMT_YN, H.FLFMT_MEMO, H.FLFMT_DT, H.PRFMR_ID,
+               (SELECT U.USER_NM FROM TB_JJ_USER_BSC U WHERE H.PRFMR_ID IN (U.USER_MNG_NO, U.USER_ID) ORDER BY U.USER_MNG_NO = H.PRFMR_ID DESC LIMIT 1) AS PRFMR_NM
+          FROM TB_JJ_SOP_CHKLST C
+          LEFT JOIN TB_JJ_SOP_FLFMT_HSTRY H
+            ON H.FLFMT_HSTRY_NO = (SELECT MAX(X.FLFMT_HSTRY_NO) FROM TB_JJ_SOP_FLFMT_HSTRY X
+                                    WHERE X.FNLEVT_NO = #{fnlevtNo} AND X.CHKLST_NO = C.CHKLST_NO)
+         WHERE C.SOP_MNG_NO = #{sopMngNo} AND C.USE_YN = 'Y'
+         ORDER BY C.STEP_SN
+    </select>
+
+    <select id="selectChecklistItem" resultType="net.jwsi.datahub.sop.vo.SopChecklistItem">
+        SELECT CHKLST_NO, SOP_MNG_NO, STEP_SN, ARTCL_CN, ESNTL_YN, USE_YN
+          FROM TB_JJ_SOP_CHKLST WHERE CHKLST_NO = #{chklstNo}
+    </select>
+
+    <insert id="insertFulfill">
+        INSERT INTO TB_JJ_SOP_FLFMT_HSTRY (FNLEVT_NO, CHKLST_NO, FLFMT_YN, FLFMT_MEMO, FLFMT_DT, PRFMR_ID)
+        VALUES (#{fnlevtNo}, #{chklstNo}, #{flfmtYn}, #{flfmtMemo}, #{flfmtDt}, #{prfmrId})
+    </insert>
+
+    <insert id="insertChecklist">
+        INSERT INTO TB_JJ_SOP_CHKLST (SOP_MNG_NO, STEP_SN, ARTCL_CN, ESNTL_YN, USE_YN, RGTR_ID, REG_DT)
+        VALUES (#{sopMngNo}, #{stepSn}, #{artclCn}, #{esntlYn}, 'Y', #{userId}, NOW())
+    </insert>
+
+    <update id="updateChecklist">
+        UPDATE TB_JJ_SOP_CHKLST
+           SET STEP_SN = #{stepSn}, ARTCL_CN = #{artclCn}, ESNTL_YN = #{esntlYn}, USE_YN = 'Y',
+               MDFR_ID = #{userId}, MDFCN_DT = NOW()
+         WHERE CHKLST_NO = #{chklstNo} AND SOP_MNG_NO = #{sopMngNo}
+    </update>
+
+    <update id="disableChecklistExcept">
+        UPDATE TB_JJ_SOP_CHKLST SET USE_YN = 'N', MDFR_ID = #{userId}, MDFCN_DT = NOW()
+         WHERE SOP_MNG_NO = #{sopMngNo} AND USE_YN = 'Y'
+        <if test="keep != null and keep.size() > 0">
+           AND CHKLST_NO NOT IN <foreach collection="keep" item="no" open="(" separator="," close=")">#{no}</foreach>
+        </if>
+    </update>
+
+</mapper>

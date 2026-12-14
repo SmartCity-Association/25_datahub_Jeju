@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${pageTitle})}"></head>
+<body th:replace="~{fragments/layout :: layout(~{::#page}, ~{::#page-scripts})}">
+<div id="page" class="space-y-5 text-xs font-sans text-gray-800 p-4">
+    <p class="text-[10px] text-gray-500 text-right" id="as-of"></p>
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-xl border border-gray-200/80 shadow-sm flex items-center justify-between">
+            <div class="flex items-center gap-3.5">
+                <div class="p-3 bg-red-50 text-red-700 rounded-xl"><i data-lucide="alert-triangle" class="w-5 h-5"></i></div>
+                <div>
+                    <p class="text-gray-500 font-medium text-[11px]">금일 발생 위험 단계</p>
+                    <p class="text-sm font-bold text-gray-900 mt-0.5 tabular-nums" id="k-risk">-</p>
+                    <p class="text-[10px] text-gray-500 mt-0.5 tabular-nums" id="k-risk-open"></p>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-gray-200/80 shadow-sm flex items-center justify-between">
+            <div class="flex items-center gap-3.5">
+                <div class="p-3 bg-blue-50 text-blue-600 rounded-xl"><i data-lucide="file-text" class="w-5 h-5"></i></div>
+                <div>
+                    <p class="text-gray-500 font-medium text-[11px]">금일 발생 이벤트</p>
+                    <p class="text-lg font-bold text-gray-900 mt-0.5 tabular-nums"><span id="k-total">-</span><span class="text-xs font-normal text-gray-500 ml-0.5">건</span></p>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-gray-200/80 shadow-sm flex items-center justify-between">
+            <div class="flex items-center gap-3.5">
+                <div class="p-3 bg-amber-50 text-amber-700 rounded-xl"><i data-lucide="zap" class="w-5 h-5"></i></div>
+                <div>
+                    <p class="text-gray-500 font-medium text-[11px]">EV 충전기 이상</p>
+                    <p class="text-lg font-bold text-gray-900 mt-0.5 tabular-nums"><span id="k-chgr">-</span><span class="text-xs font-normal text-gray-500 ml-0.5">건</span></p>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-gray-200/80 shadow-sm flex items-center justify-between">
+            <div class="flex items-center gap-3.5">
+                <div class="p-3 bg-purple-50 text-purple-600 rounded-xl"><i data-lucide="x-circle" class="w-5 h-5"></i></div>
+                <div>
+                    <p class="text-gray-500 font-medium text-[11px]">미조치 이벤트</p>
+                    <p class="text-lg font-bold text-gray-900 mt-0.5 tabular-nums"><span id="k-open">-</span><span class="text-xs font-normal text-gray-500 ml-0.5">건</span></p>
+                    <p class="text-[10px] text-gray-500 tabular-nums" id="k-open-sub"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-12 gap-5">
+        <div class="col-span-12 lg:col-span-7 relative">
+        <div class="bg-white rounded-xl border border-gray-200/80 shadow-sm h-[530px] relative overflow-hidden flex flex-col">
+            <div class="absolute top-3 left-3 z-[600] w-72 bg-white/95 backdrop-blur-md rounded-xl shadow-lg border border-gray-200/80 p-3">
+                <div class="flex items-center justify-between mb-2">
+                    <p class="font-bold text-gray-900 text-xs flex items-center gap-1"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-blue-600"></i> 공영주차장 검색</p>
+                    <span class="text-[10px] text-gray-500 font-mono" id="lot-count">총 0개소</span>
+                </div>
+                <div class="relative mb-2">
+                    <label for="kw" class="sr-only">주차장명 검색</label>
+                    <input type="text" id="kw" placeholder="주차장명 입력..." class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-1.5 pr-8 text-[11px] focus:outline-none focus:ring-1 focus:ring-blue-500">
+                    <i data-lucide="search" class="w-[13px] h-[13px] absolute right-2.5 top-2 text-gray-500"></i>
+                </div>
+                <div class="max-h-36 overflow-y-auto space-y-1 pr-1" id="lot-list"></div>
+            </div>
+            <div id="map" class="w-full h-full"></div>
+        </div>
+        <div id="new-event-slot" class="absolute top-3 right-3 z-[1100]"></div>
+        </div>
+
+        <div class="col-span-12 lg:col-span-5 space-y-5">
+            <div class="bg-white p-4.5 rounded-xl border border-gray-200/80 shadow-sm h-[255px] flex flex-col justify-between">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <h2 class="font-bold text-gray-900 text-xs">시간대별 위험 발생 추이</h2>
+                        <p class="text-[10px] text-gray-500 mt-0.5" id="hourly-basis"></p>
+                    </div>
+                    <div class="flex items-center gap-2.5 text-[10px] text-gray-500 font-medium" id="legend"></div>
+                </div>
+                <div class="flex-1 min-h-0 pt-2" id="hourly"></div>
+            </div>
+            <div class="bg-white p-4.5 rounded-xl border border-gray-200/80 shadow-sm h-[255px] flex flex-col">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="font-bold text-gray-900 text-xs">조치 대기 이벤트 목록</h2>
+                    <span class="text-[10px] text-gray-500 font-medium">실시간</span>
+                </div>
+                <div class="overflow-y-auto flex-1">
+                    <table class="w-full text-left border-collapse">
+            <caption class="sr-only">조치 대기 이벤트 목록</caption>
+                        <thead>
+                        <tr class="bg-gray-50 border-y border-gray-100 text-gray-500 font-medium text-[10px]">
+                            <th scope="col" class="py-1.5 px-2.5 rounded-l-md">주차장명</th>
+                            <th scope="col" class="py-1.5 px-2">이벤트 구분</th>
+                            <th scope="col" class="py-1.5 px-2">단계</th>
+                            <th scope="col" class="py-1.5 px-2.5 text-right rounded-r-md">발생일시</th>
+                        </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-50 text-[11px]" id="pending"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white p-5 rounded-xl border border-gray-200/80 shadow-sm" id="lot-detail"></div>
+</div>
+<div id="page-scripts">
+    <script th:src="@{/vendor/leaflet/leaflet.js}"></script>
+    <script th:src="@{/js/map.js}"></script>
+    <script th:src="@{/js/pages/monitoring.js}"></script>
+</div>
+</body>
+</html>

@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="net.jwsi.datahub.incident.mapper.IncidentMapper">
+
+    <sql id="finalColumns">
+        F.FNLEVT_NO, F.ZONE_ID, Z.ZONE_NM, Z.PRK_MNG_ID, P.PKLT_NM, F.STTN_ID, F.STTN_CD, F.RISK_LVL_CD,
+        F.PRCS_STTS_CD, F.OCRN_DT, F.VIDEO_EVT_NO, F.SND_EVT_NO, F.CO_EVT_NO, F.CMPTN_DT,
+        F.RGTR_ID, F.REG_DT, F.MDFR_ID, F.MDFCN_DT,
+        S.NOW_RISK_SCR AS RISK_SCR, S.STTN_STTS_CD, S.CHGR_MNG_NO,
+        <include refid="latestPrcr"/> AS PRCR_ID,
+        (SELECT U.USER_NM FROM TB_JJ_USER_BSC U
+          WHERE <include refid="latestPrcr"/> IN (U.USER_MNG_NO, U.USER_ID)
+          ORDER BY U.USER_MNG_NO = <include refid="latestPrcr"/> DESC LIMIT 1) AS PRCR_NM
+    </sql>
+
+    <sql id="latestPrcr">(SELECT H.PRCR_ID FROM TB_JJ_EVT_PRCS_HSTRY H WHERE H.FNLEVT_NO = F.FNLEVT_NO
+          ORDER BY H.PRCS_HSTRY_NO DESC LIMIT 1)</sql>
+
+    <sql id="finalFrom">
+          FROM TB_JJ_FNLEVT_BSC F
+          JOIN TB_JJ_PKLT_ZONE Z ON Z.ZONE_ID = F.ZONE_ID
+          JOIN TB_JJ_PKLT_FACLT P ON P.PRK_MNG_ID = Z.PRK_MNG_ID
+          LEFT JOIN TB_JJ_STTN S ON S.STTN_ID = F.STTN_ID
+    </sql>
+
+    <sql id="listWhere">
+        <where>
+            F.OCRN_DT &gt;= #{fromYmd} AND F.OCRN_DT &lt; #{toYmdExclusive}
+            <if test="prkMngId != null and prkMngId != ''">AND Z.PRK_MNG_ID = #{prkMngId}</if>
+            <if test="pkltNm != null and pkltNm != ''">AND P.PKLT_NM LIKE CONCAT('%', #{pkltNm}, '%')</if>
+            <if test="zoneId != null and zoneId != ''">AND F.ZONE_ID = #{zoneId}</if>
+            <if test="sttnCd != null and sttnCd != ''">AND F.STTN_CD = #{sttnCd}</if>
+            <if test="riskLvlCd != null and riskLvlCd != ''">AND F.RISK_LVL_CD = #{riskLvlCd}</if>
+            <if test="!ignoreStatus and prcsSttsCd != null and prcsSttsCd != ''">AND F.PRCS_STTS_CD = #{prcsSttsCd}</if>
+        </where>
+    </sql>
+
+    <insert id="insertFinalEvent" useGeneratedKeys="true" keyProperty="fnlevtNo" keyColumn="FNLEVT_NO">
+        INSERT INTO TB_JJ_FNLEVT_BSC (ZONE_ID, STTN_ID, STTN_CD, RISK_LVL_CD, PRCS_STTS_CD, OCRN_DT,
+               VIDEO_EVT_NO, SND_EVT_NO, CO_EVT_NO, CMPTN_DT, RGTR_ID, REG_DT)
+        VALUES (#{zoneId}, #{sttnId}, #{sttnCd}, #{riskLvlCd}, #{prcsSttsCd}, #{ocrnDt},
+               #{videoEvtNo}, #{sndEvtNo}, #{coEvtNo}, #{cmptnDt}, #{rgtrId}, COALESCE(#{regDt}, NOW()))
+    </insert>
+
+    <update id="updateFromSituation">
+        UPDATE TB_JJ_FNLEVT_BSC
+           SET STTN_CD = #{sttnCd}, RISK_LVL_CD = #{riskLvlCd}, OCRN_DT = #{ocrnDt},
+               VIDEO_EVT_NO = COALESCE(#{videoEvtNo}, VIDEO_EVT_NO), SND_EVT_NO = COALESCE(#{sndEvtNo}, SND_EVT_NO),
+               CO_EVT_NO = COALESCE(#{coEvtNo}, CO_EVT_NO), MDFR_ID = #{mdfrId}, MDFCN_DT = NOW()
+         WHERE FNLEVT_NO = #{fnlevtNo}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE TB_JJ_FNLEVT_BSC
+           SET PRCS_STTS_CD = #{prcsSttsCd}, CMPTN_DT = #{cmptnDt}, MDFR_ID = #{mdfrId}, MDFCN_DT = NOW()
+         WHERE FNLEVT_NO = #{fnlevtNo}
+    </update>
+
+    <select id="selectFinalEvent" resultType="net.jwsi.datahub.incident.vo.FinalEvent">
+        SELECT <include refid="finalColumns"/>
+        <include refid="finalFrom"/>
+         WHERE F.FNLEVT_NO = #{fnlevtNo}
+    </select>
+
+    <select id="selectBySituation" resultType="net.jwsi.datahub.incident.vo.FinalEvent">
+        SELECT <include refid="finalColumns"/>
+        <include refid="finalFrom"/>
+         WHERE F.STTN_ID = #{sttnId}
+    </select>
+
+    <select id="selectNotice" resultType="net.jwsi.datahub.incident.vo.IncidentNoticeRow">
+        SELECT F.FNLEVT_NO, Z.PRK_MNG_ID, P.PKLT_NM, F.ZONE_ID, Z.ZONE_NM, D.DVC_MNG_NO, D.DVC_NM,
+               F.STTN_CD, F.RISK_LVL_CD, S.NOW_RISK_SCR AS RISK_SCR, F.PRCS_STTS_CD, F.OCRN_DT, F.CMPTN_DT
+        <include refid="finalFrom"/>
+          LEFT JOIN TB_JJ_DVC_BSC D ON D.DVC_MNG_NO = (
+               SELECT E.DVC_MNG_NO
+                 FROM TB_JJ_STTN_EVT SE
+                 JOIN TB_JJ_EVT E ON E.EVT_ID = SE.EVT_ID
+                 JOIN TB_JJ_DVC_BSC DD ON DD.DVC_MNG_NO = E.DVC_MNG_NO
+                WHERE SE.STTN_ID = F.STTN_ID AND SE.LNKG_YN = 'Y'
+                ORDER BY DD.DVC_TYPE_CD IN ('01', '03') DESC, E.EVT_ID = S.RPRS_EVT_ID DESC, E.EVT_OCRN_DT DESC, E.EVT_ID DESC
+                LIMIT 1)
+         WHERE F.FNLEVT_NO = #{fnlevtNo}
+    </select>
+
+    <select id="selectNoticesSince" resultType="net.jwsi.datahub.incident.vo.IncidentNoticeRow">
+        SELECT F.FNLEVT_NO, F.PRCS_STTS_CD
+          FROM TB_JJ_FNLEVT_BSC F
+         WHERE F.OCRN_DT &gt;= #{since} OR F.CMPTN_DT &gt;= #{since}
+         ORDER BY F.FNLEVT_NO
+    </select>
+
+    <select id="selectList" resultType="net.jwsi.datahub.incident.vo.FinalEvent">
+        SELECT <include refid="finalColumns"/>
+        <include refid="finalFrom"/>
+        <include refid="listWhere"/>
+         ORDER BY F.OCRN_DT DESC, F.FNLEVT_NO DESC
+         LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+
+    <select id="countList" resultType="long">
+        SELECT COUNT(*)
+        <include refid="finalFrom"/>
+        <include refid="listWhere"/>
+    </select>
+
+    <select id="countByStatus" resultType="map">
+        SELECT F.PRCS_STTS_CD AS code, COUNT(*) AS cnt
+        <include refid="finalFrom"/>
+        <include refid="listWhere"/>
+         GROUP BY F.PRCS_STTS_CD
+    </select>
+
+    <select id="selectRecentByLot" resultType="net.jwsi.datahub.incident.vo.FinalEvent">
+        SELECT <include refid="finalColumns"/>
+        <include refid="finalFrom"/>
+         WHERE Z.PRK_MNG_ID = #{prkMngId}
+         ORDER BY F.OCRN_DT DESC
+         LIMIT #{limit}
+    </select>
+
+    <select id="selectPending" resultType="net.jwsi.datahub.incident.vo.FinalEvent">
+        SELECT <include refid="finalColumns"/>
+        <include refid="finalFrom"/>
+         WHERE F.PRCS_STTS_CD IN ('01', '02')
+         ORDER BY F.RISK_LVL_CD DESC, F.OCRN_DT DESC
+         LIMIT #{limit}
+    </select>
+
+</mapper>

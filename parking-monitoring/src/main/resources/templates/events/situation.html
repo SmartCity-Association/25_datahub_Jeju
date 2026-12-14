@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${pageTitle})}"></head>
+<body th:replace="~{fragments/layout :: layout(~{::#page}, ~{::#page-scripts})}">
+<div id="page" class="p-8 space-y-6 bg-slate-50 min-h-screen">
+    <div class="grid grid-cols-5 gap-4" id="grade-tabs"></div>
+    <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm space-y-4">
+        <div class="grid grid-cols-2 gap-x-8 gap-y-4 items-center">
+            <div class="flex items-center gap-4">
+                <label for="f-lot" class="w-20 font-bold text-xs text-gray-700 shrink-0">주차장</label>
+                <div class="relative w-full">
+                    <select id="f-lot" class="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs appearance-none outline-none focus:border-blue-500 bg-white cursor-pointer pr-8"></select>
+                    <div class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500 text-xs">▼</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <label for="f-type" class="w-20 font-bold text-xs text-gray-700 shrink-0">상황 유형</label>
+                <div class="relative w-full">
+                    <select id="f-type" class="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs appearance-none outline-none focus:border-blue-500 bg-white cursor-pointer pr-8"></select>
+                    <div class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500 text-xs">▼</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <label for="f-risk" class="w-20 font-bold text-xs text-gray-700 shrink-0">위험등급</label>
+                <div class="relative w-full">
+                    <select id="f-risk" class="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs appearance-none outline-none focus:border-blue-500 bg-white cursor-pointer pr-8"></select>
+                    <div class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500 text-xs">▼</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <label for="f-status" class="w-20 font-bold text-xs text-gray-700 shrink-0">상황상태</label>
+                <div class="relative w-full">
+                    <select id="f-status" class="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs appearance-none outline-none focus:border-blue-500 bg-white cursor-pointer pr-8"></select>
+                    <div class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500 text-xs">▼</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-4 col-span-2 justify-between pt-1">
+                <div class="flex items-center gap-4 flex-1">
+                    <label for="f-from" class="w-20 font-bold text-xs text-gray-700 shrink-0">기간</label>
+                    <div class="flex items-center gap-2">
+                        <input type="date" id="f-from" class="w-36 px-3 py-2 border border-gray-200 rounded-lg text-xs text-center outline-none focus:border-blue-500">
+                        <span class="text-gray-500 font-bold text-xs">~</span>
+                        <label for="f-to" class="sr-only">기간 종료일</label>
+                        <input type="date" id="f-to" class="w-36 px-3 py-2 border border-gray-200 rounded-lg text-xs text-center outline-none focus:border-blue-500">
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="btn-search" class="px-6 py-2 bg-slate-800 text-white rounded-lg text-xs font-medium hover:bg-slate-900 transition-colors shadow-xs cursor-pointer">검색</button>
+                    <button id="btn-reset" class="px-6 py-2 bg-slate-800 text-white rounded-lg text-xs font-medium hover:bg-slate-900 transition-colors shadow-xs cursor-pointer">초기화</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden min-h-[480px] flex flex-col justify-between">
+        <table class="w-full text-left border-collapse">
+            <caption class="sr-only">현장 상황 목록</caption>
+            <thead>
+            <tr class="bg-slate-50/70 border-b border-gray-100 text-xs font-bold text-gray-700">
+                <th scope="col" class="py-3.5 px-6">발생일시</th>
+                <th scope="col" class="py-3.5 px-6">주차장 · 구역</th>
+                <th scope="col" class="py-3.5 px-6">상황 유형</th>
+                <th scope="col" class="py-3.5 px-6">위험도</th>
+                <th scope="col" class="py-3.5 px-6">상황상태</th>
+                <th scope="col" class="py-3.5 px-6">연결 이벤트</th>
+                <th scope="col" class="py-3.5 px-6">최근 갱신</th>
+                <th scope="col" class="py-3.5 px-6">관제 이벤트</th>
+            </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100 text-xs text-gray-700" id="rows"></tbody>
+        </table>
+        <div id="pager"></div>
+    </div>
+</div>
+<div id="page-scripts"><script th:src="@{/js/pages/situation.js}"></script></div>
+</body>
+</html>

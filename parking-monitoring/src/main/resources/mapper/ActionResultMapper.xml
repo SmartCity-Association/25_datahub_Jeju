@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="net.jwsi.datahub.incident.mapper.ActionResultMapper">
+
+    <insert id="insertActionResult" useGeneratedKeys="true" keyProperty="actnRsltNo" keyColumn="ACTN_RSLT_NO">
+        INSERT INTO TB_JJ_ACTN_RSLT (FNLEVT_NO, ONST_CNFM_CN, CHRGR_MEMO, ACTN_CMPTN_YN, RGTR_ID, REG_DT)
+        VALUES (#{fnlevtNo}, #{onstCnfmCn}, #{chrgrMemo}, #{actnCmptnYn}, #{rgtrId}, COALESCE(#{regDt}, NOW()))
+    </insert>
+
+    <select id="selectActionResults" resultType="net.jwsi.datahub.incident.vo.ActionResult">
+        SELECT ACTN_RSLT_NO, FNLEVT_NO, ONST_CNFM_CN, CHRGR_MEMO, ACTN_CMPTN_YN, RGTR_ID, REG_DT
+          FROM TB_JJ_ACTN_RSLT
+         WHERE FNLEVT_NO = #{fnlevtNo}
+         ORDER BY ACTN_RSLT_NO
+    </select>
+
+</mapper>

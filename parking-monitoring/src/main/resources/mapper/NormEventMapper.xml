@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="net.jwsi.datahub.situation.mapper.NormEventMapper">
+
+    <sql id="eventColumns">
+        E.EVT_ID, E.SOU_EVT_ID, E.SOU_EVT_TYPE_CD, E.EVT_TYPE_CD, E.DVC_MNG_NO, E.CHGR_MNG_NO, E.CHGR_STTS_NO,
+        E.ZONE_ID, E.EVT_STTS_CD, E.EVT_VAL, E.EVT_UNIT_CD, E.BFR_DNST_VAL, E.MSRMT_ELPS_VAL, E.DNST_IFLRT,
+        E.REPT_NMTM, E.SIMLRTY_VAL, E.QLTY_STTS_CD, E.GNRL_QLTY_CFC, E.SIMLRTY_CFC, E.QLTY_CFC, E.BSC_SCR,
+        E.IFLRT_CRCT_SCR, E.REPT_CRCT_SCR, E.EVT_SCR, E.EVT_OCRN_DT, E.RCPTN_DT, E.DPCN_ID, E.EVT_PRCS_STTS_CD,
+        E.ORGNL_EVT_JSON, Z.PRK_MNG_ID, Z.ZONE_NM, D.DVC_NM
+    </sql>
+
+    <sql id="eventFrom">
+          FROM TB_JJ_EVT E
+          LEFT JOIN TB_JJ_PKLT_ZONE Z ON Z.ZONE_ID = E.ZONE_ID
+          LEFT JOIN TB_JJ_DVC_BSC D ON D.DVC_MNG_NO = E.DVC_MNG_NO
+    </sql>
+
+    <sql id="activeEvent">
+        E.EVT_PRCS_STTS_CD NOT IN ('DUPLICATE', 'IGNORED', 'EXCLUDED')
+    </sql>
+
+    <insert id="insertEvent" useGeneratedKeys="true" keyProperty="evtId" keyColumn="EVT_ID">
+        INSERT INTO TB_JJ_EVT (SOU_EVT_ID, SOU_EVT_TYPE_CD, EVT_TYPE_CD, DVC_MNG_NO, CHGR_MNG_NO, CHGR_STTS_NO,
+               ZONE_ID, EVT_STTS_CD, EVT_VAL, EVT_UNIT_CD, BFR_DNST_VAL, MSRMT_ELPS_VAL, DNST_IFLRT, REPT_NMTM,
+               SIMLRTY_VAL, QLTY_STTS_CD, GNRL_QLTY_CFC, SIMLRTY_CFC, QLTY_CFC, BSC_SCR, IFLRT_CRCT_SCR,
+               REPT_CRCT_SCR, EVT_SCR, EVT_OCRN_DT, RCPTN_DT, DPCN_ID, EVT_PRCS_STTS_CD, ORGNL_EVT_JSON)
+        VALUES (#{souEvtId}, #{souEvtTypeCd}, #{evtTypeCd}, #{dvcMngNo}, #{chgrMngNo}, #{chgrSttsNo},
+               #{zoneId}, #{evtSttsCd}, #{evtVal}, #{evtUnitCd}, #{bfrDnstVal}, #{msrmtElpsVal}, #{dnstIflrt},
+               #{reptNmtm}, #{simlrtyVal}, #{qltySttsCd}, #{gnrlQltyCfc}, #{simlrtyCfc}, #{qltyCfc}, #{bscScr},
+               #{iflrtCrctScr}, #{reptCrctScr}, #{evtScr}, #{evtOcrnDt}, #{rcptnDt}, #{dpcnId}, #{prcsSttsCd},
+               #{orgnlEvtJson})
+    </insert>
+
+    <select id="selectPrevCo2" resultType="net.jwsi.datahub.situation.vo.NormEvent">
+        SELECT <include refid="eventColumns"/>
+        <include refid="eventFrom"/>
+         WHERE E.DVC_MNG_NO = #{dvcMngNo} AND E.SOU_EVT_TYPE_CD = 'CO2'
+           AND E.EVT_OCRN_DT &lt; #{before} AND E.EVT_OCRN_DT &gt;= #{after}
+           AND <include refid="activeEvent"/>
+         ORDER BY E.EVT_OCRN_DT DESC, E.EVT_ID DESC
+         LIMIT 1
+    </select>
+
+    <select id="countRecentSame" resultType="int">
+        SELECT COUNT(*) FROM TB_JJ_EVT E
+         WHERE E.DVC_MNG_NO = #{dvcMngNo} AND E.EVT_TYPE_CD = #{evtTypeCd}
+           AND E.EVT_OCRN_DT &gt;= #{from} AND E.EVT_OCRN_DT &lt; #{to}
+           AND <include refid="activeEvent"/>
+    </select>
+
+    <select id="countDuplicate" resultType="int">
+        SELECT COUNT(*) FROM TB_JJ_EVT E
+         WHERE E.DPCN_ID = #{dpcnId} AND E.EVT_OCRN_DT BETWEEN #{from} AND #{to}
+           AND E.EVT_PRCS_STTS_CD &lt;&gt; 'DUPLICATE'
+    </select>
+
+    <select id="countDpcn" resultType="int">
+        SELECT COUNT(*) FROM TB_JJ_EVT WHERE DPCN_ID = #{dpcnId}
+    </select>
+
+    <select id="selectBySituation" resultType="net.jwsi.datahub.situation.vo.NormEvent">
+        SELECT <include refid="eventColumns"/>, SE.BSS_ROLE_CD, SE.LNKG_YN, SE.TM_DIFF_VL, SE.EXCL_RSN
+          FROM TB_JJ_STTN_EVT SE
+          JOIN TB_JJ_EVT E ON E.EVT_ID = SE.EVT_ID
+          LEFT JOIN TB_JJ_PKLT_ZONE Z ON Z.ZONE_ID = E.ZONE_ID
+          LEFT JOIN TB_JJ_DVC_BSC D ON D.DVC_MNG_NO = E.DVC_MNG_NO
+         WHERE SE.STTN_ID = #{sttnId}
+         ORDER BY E.EVT_OCRN_DT, E.EVT_ID
+    </select>
+
+    <select id="selectUnlinkedEvents" resultType="net.jwsi.datahub.situation.vo.NormEvent">
+        SELECT <include refid="eventColumns"/>
+        <include refid="eventFrom"/>
+         WHERE E.ZONE_ID = #{zoneId} AND E.EVT_ID &lt;&gt; #{excludeEvtId}
+           AND E.EVT_OCRN_DT &gt;= #{from} AND E.EVT_OCRN_DT &lt;= #{to}
+           AND E.EVT_PRCS_STTS_CD IN ('SCORED', 'PENDING_SCORE_RULE')
+           AND NOT EXISTS (SELECT 1 FROM TB_JJ_STTN_EVT SE WHERE SE.EVT_ID = E.EVT_ID)
+         ORDER BY E.EVT_OCRN_DT, E.EVT_ID
+    </select>
+
+</mapper>

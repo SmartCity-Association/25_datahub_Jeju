@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="net.jwsi.datahub.auth.mapper.LoginUserMapper">
+    <select id="selectByUserId" resultType="net.jwsi.datahub.auth.vo.LoginUser">
+        SELECT USER_MNG_NO, USER_ID, USER_NM, EML_ADDR, TRIM(AUTHRT_CD) AS AUTHRT_CD, USE_YN, LAST_LGN_DT
+          FROM TB_JJ_USER_BSC
+         WHERE USER_ID = #{userId}
+    </select>
+
+    <select id="selectMaxUserSeq" resultType="int">
+        SELECT COALESCE(MAX(CAST(SUBSTRING(USER_MNG_NO, 2) AS UNSIGNED)), 0)
+          FROM TB_JJ_USER_BSC
+         WHERE USER_MNG_NO REGEXP '^U[0-9]+$'
+    </select>
+
+    <insert id="insertUser">
+        INSERT INTO TB_JJ_USER_BSC (USER_MNG_NO, USER_ID, USER_NM, EML_ADDR, AUTHRT_CD, USE_YN, LAST_LGN_DT, RGTR_ID, REG_DT)
+        VALUES (#{userMngNo}, #{userId}, #{userNm}, #{emlAddr}, #{authrtCd}, #{useYn}, #{lastLgnDt}, 'SYSTEM', #{lastLgnDt})
+    </insert>
+
+    <update id="updateLogin">
+        UPDATE TB_JJ_USER_BSC
+           SET USER_NM = #{userNm}, EML_ADDR = #{emlAddr}, AUTHRT_CD = #{authrtCd}, LAST_LGN_DT = #{lastLgnDt},
+               MDFR_ID = 'SYSTEM', MDFCN_DT = #{lastLgnDt}
+         WHERE USER_MNG_NO = #{userMngNo}
+    </update>
+
+    <insert id="insertLoginHistory" useGeneratedKeys="true" keyProperty="lgnHstryNo" keyColumn="LGN_HSTRY_NO">
+        INSERT INTO TB_JJ_LGN_HSTRY (USER_MNG_NO, LGN_DT, CNTN_IP_ADDR, ACSS_RSLT_CD)
+        VALUES (#{userMngNo}, #{lgnDt}, #{cntnIpAddr}, #{acssRsltCd})
+    </insert>
+
+    <update id="updateLogout">
+        UPDATE TB_JJ_LGN_HSTRY SET LGT_DT = #{lgtDt}
+         WHERE LGN_HSTRY_NO = #{lgnHstryNo} AND LGT_DT IS NULL
+    </update>
+</mapper>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="net.jwsi.datahub.situation.mapper.RiskCalcMapper">
+
+    <insert id="insertCalc">
+        INSERT INTO TB_JJ_RISK_CALC_HSTRY (RISK_CALC_ID, STTN_ID, ZONE_ID, RUL_VER_ID, RPRS_EVT_ID, B_BSC_RISK_SCR,
+               X_CRS_SOU_SCR, C_CHGR_SCR, SUM_RISK_SCR, LMT_RISK_SCR, UPLMT_RISK_SCR, LLMT_RISK_SCR, RSLT_RISK_SCR,
+               RISK_GRD_CD, CALC_STTS_CD, CALC_RSN, CALC_EXPLN_JSON, CALC_DT)
+        VALUES (#{riskCalcId}, #{sttnId}, #{zoneId}, #{rulVerId}, #{rprsEvtId}, #{baseScr}, #{crossScr}, #{chargeScr},
+               #{sumScr}, #{limitScr}, #{upperScr}, #{lowerScr}, #{resultScr}, #{riskGrdCd}, #{calcSttsCd},
+               #{calcRsn}, #{calcExplnJson}, #{calcDt})
+    </insert>
+
+    <select id="selectCalcHistory" resultType="net.jwsi.datahub.situation.vo.CalcHistory">
+        SELECT RISK_CALC_ID, STTN_ID, ZONE_ID, RUL_VER_ID, RPRS_EVT_ID, B_BSC_RISK_SCR AS BASE_SCR,
+               X_CRS_SOU_SCR AS CROSS_SCR, C_CHGR_SCR AS CHARGE_SCR, SUM_RISK_SCR AS SUM_SCR,
+               LMT_RISK_SCR AS LIMIT_SCR, UPLMT_RISK_SCR AS UPPER_SCR, LLMT_RISK_SCR AS LOWER_SCR,
+               RSLT_RISK_SCR AS RESULT_SCR, RISK_GRD_CD, CALC_STTS_CD, CALC_RSN, CALC_EXPLN_JSON, CALC_DT
+          FROM TB_JJ_RISK_CALC_HSTRY
+         WHERE STTN_ID = #{sttnId}
+         ORDER BY CALC_DT, RISK_CALC_ID
+    </select>
+
+</mapper>

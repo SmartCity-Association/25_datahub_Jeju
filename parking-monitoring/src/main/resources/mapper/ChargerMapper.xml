@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="net.jwsi.datahub.master.mapper.ChargerMapper">
+
+    <sql id="chargerColumns">
+        C.CHGR_MNG_NO, C.ZONE_ID, Z.ZONE_NM, Z.PRK_MNG_ID, PL.PKLT_NM, C.CHRSTN_NM, C.CHRSTN_ID, C.CHGR_ID,
+        C.CHGR_TYPE_CD, C.ADDR, C.ADDR_DTL, C.DTL_LOC_EXPLN, C.LAT, C.LOT, C.USE_AVLBL_TM, C.INST_ID, C.INST_NM,
+        C.OPER_INST_NM, C.OPER_INST_TELNO, C.CHGR_STTS_CD, C.STTS_UPD_DT, C.LAST_CHRG_BGNG_DT, C.LAST_CHRG_END_DT,
+        C.NOW_CHRG_BGNG_DT, C.CHRG_CAPA, C.CHRG_MTHD_CD, C.PRK_FEE_FREE_YN, C.INSTL_YR, C.FLR_CNT, C.FLR_SE_CD,
+        C.SYNC_DT,
+        (SELECT MAX(S.CHGR_STTS_NO) FROM TB_JJ_EVCHGR_STTS S WHERE S.CHGR_MNG_NO = C.CHGR_MNG_NO) AS LAST_STTS_NO
+    </sql>
+
+    <select id="selectChargerList" resultType="net.jwsi.datahub.master.vo.Charger">
+        SELECT <include refid="chargerColumns"/>
+          FROM TB_JJ_EVCHGR_BSC C
+          JOIN TB_JJ_PKLT_ZONE Z ON Z.ZONE_ID = C.ZONE_ID
+          JOIN TB_JJ_PKLT_FACLT PL ON PL.PRK_MNG_ID = Z.PRK_MNG_ID
+        <where>
+            <if test="prkMngId != null and prkMngId != ''">AND Z.PRK_MNG_ID = #{prkMngId}</if>
+            <if test="zoneId != null and zoneId != ''">AND C.ZONE_ID = #{zoneId}</if>
+            <if test="chgrSttsCd != null and chgrSttsCd != ''">AND C.CHGR_STTS_CD = #{chgrSttsCd}</if>
+            <if test="chgrMngNo != null and chgrMngNo != ''">AND C.CHGR_MNG_NO LIKE CONCAT('%', #{chgrMngNo}, '%')</if>
+            <if test="chrstnNm != null and chrstnNm != ''">AND C.CHRSTN_NM LIKE CONCAT('%', #{chrstnNm}, '%')</if>
+        </where>
+         ORDER BY Z.PRK_MNG_ID, C.ZONE_ID, C.CHGR_MNG_NO
+    </select>
+
+    <select id="selectCharger" resultType="net.jwsi.datahub.master.vo.Charger">
+        SELECT <include refid="chargerColumns"/>
+          FROM TB_JJ_EVCHGR_BSC C
+          JOIN TB_JJ_PKLT_ZONE Z ON Z.ZONE_ID = C.ZONE_ID
+          JOIN TB_JJ_PKLT_FACLT PL ON PL.PRK_MNG_ID = Z.PRK_MNG_ID
+         WHERE C.CHGR_MNG_NO = #{chgrMngNo}
+    </select>
+
+    <update id="updateChargerStatus">
+        UPDATE TB_JJ_EVCHGR_BSC
+           SET CHGR_STTS_CD = #{chgrSttsCd}, STTS_UPD_DT = #{sttsUpdDt},
+               LAST_CHRG_BGNG_DT = COALESCE(#{lastChrgBgngDt}, LAST_CHRG_BGNG_DT),
+               LAST_CHRG_END_DT = COALESCE(#{lastChrgEndDt}, LAST_CHRG_END_DT),
+               NOW_CHRG_BGNG_DT = #{nowChrgBgngDt}, SYNC_DT = NOW(), MDFR_ID = #{userId}, MDFCN_DT = NOW()
+         WHERE CHGR_MNG_NO = #{chgrMngNo}
+    </update>
+
+    <insert id="insertChargerStatus" useGeneratedKeys="true" keyProperty="chgrSttsNo" keyColumn="CHGR_STTS_NO">
+        INSERT INTO TB_JJ_EVCHGR_STTS (CHGR_MNG_NO, INST_ID, CHRSTN_ID, CHGR_ID, CHGR_STTS_CD, STTS_UPD_DT,
+               LAST_CHRG_BGNG_DT, LAST_CHRG_END_DT, NOW_CHRG_BGNG_DT, SYNC_DT)
+        VALUES (#{chgrMngNo}, #{instId}, #{chrstnId}, #{chgrId}, #{chgrSttsCd}, #{sttsUpdDt},
+               #{lastChrgBgngDt}, #{lastChrgEndDt}, #{nowChrgBgngDt}, NOW())
+    </insert>
+
+    <update id="updateSyncDt">
+        UPDATE TB_JJ_EVCHGR_BSC SET SYNC_DT = #{syncDt} WHERE CHGR_MNG_NO = #{chgrMngNo}
+    </update>
+
+    <update id="updateInfo">
+        UPDATE TB_JJ_EVCHGR_BSC
+           SET CHRSTN_NM = COALESCE(#{info.chrstnNm}, CHRSTN_NM),
+               CHGR_TYPE_CD = COALESCE(#{info.chgrTypeCd}, CHGR_TYPE_CD),
+               CHRG_CAPA = COALESCE(#{info.chrgCapa}, CHRG_CAPA),
+               CHRG_MTHD_CD = COALESCE(#{info.chrgMthdCd}, CHRG_MTHD_CD),
+               CHRSTN_SE_CD = COALESCE(#{info.chrstnSeCd}, CHRSTN_SE_CD),
+               CHRSTN_SE_DTL_CD = COALESCE(#{info.chrstnSeDtlCd}, CHRSTN_SE_DTL_CD),
+               PRK_FEE_FREE_YN = COALESCE(#{info.prkFeeFreeYn}, PRK_FEE_FREE_YN),
+               CHRSTN_GUIDE_CN = COALESCE(#{info.chrstnGuideCn}, CHRSTN_GUIDE_CN),
+               USER_LMT_YN = COALESCE(#{info.userLmtYn}, USER_LMT_YN),
+               USE_LMT_RSN = COALESCE(#{info.useLmtRsn}, USE_LMT_RSN),
+               DEL_YN = COALESCE(#{info.delYn}, DEL_YN),
+               DEL_RSN = COALESCE(#{info.delRsn}, DEL_RSN),
+               CNVNC_PRV_YN = COALESCE(#{info.cnvncPrvYn}, CNVNC_PRV_YN),
+               ADDR = COALESCE(#{info.addr}, ADDR),
+               ADDR_DTL = COALESCE(#{info.addrDtl}, ADDR_DTL),
+               DTL_LOC_EXPLN = COALESCE(#{info.dtlLocExpln}, DTL_LOC_EXPLN),
+               RGN_CD = COALESCE(#{info.rgnCd}, RGN_CD),
+               RGN_SE_DTL_CD = COALESCE(#{info.rgnSeDtlCd}, RGN_SE_DTL_CD),
+               USE_AVLBL_TM = COALESCE(#{info.useAvlblTm}, USE_AVLBL_TM),
+               INST_ID = COALESCE(#{info.instId}, INST_ID),
+               INST_NM = COALESCE(#{info.instNm}, INST_NM),
+               OPER_INST_NM = COALESCE(#{info.operInstNm}, OPER_INST_NM),
+               OPER_INST_TELNO = COALESCE(#{info.operInstTelno}, OPER_INST_TELNO),
+               LAT = COALESCE(#{info.lat}, LAT),
+               LOT = COALESCE(#{info.lot}, LOT),
+               MDFR_ID = #{userId}, MDFCN_DT = NOW()
+         WHERE CHGR_MNG_NO = #{chgrMngNo}
+    </update>
+
+</mapper>

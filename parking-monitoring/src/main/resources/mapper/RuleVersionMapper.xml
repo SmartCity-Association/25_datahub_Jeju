@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="net.jwsi.datahub.situation.mapper.RuleVersionMapper">
+
+    <select id="selectRuleVersion" resultType="net.jwsi.datahub.situation.vo.RuleVersion">
+        SELECT PKLT_ID, RUL_VER_ID, RUL_VER_NM, APLCN_BGNG_DT, APLCN_END_DT, APRV_STTS_CD, CHG_RSN, EXM_YN
+          FROM TB_JJ_RUL_VER
+         WHERE PKLT_ID = #{prkMngId}
+           AND APRV_STTS_CD = 'APPROVED' AND COALESCE(EXM_YN, 'N') &lt;&gt; 'Y'
+           AND (APLCN_BGNG_DT IS NULL OR APLCN_BGNG_DT &lt;= #{at})
+           AND (APLCN_END_DT IS NULL OR APLCN_END_DT &gt; #{at})
+         ORDER BY APLCN_BGNG_DT DESC
+         LIMIT 1
+    </select>
+
+    <select id="selectRuleJson" resultType="string">
+        SELECT RUL_STNG_JSON FROM TB_JJ_RUL_VER WHERE PKLT_ID = #{prkMngId} AND RUL_VER_ID = #{rulVerId}
+    </select>
+
+    <select id="selectRuleVersions" resultType="net.jwsi.datahub.situation.vo.RuleVersion">
+        SELECT PKLT_ID, RUL_VER_ID, RUL_VER_NM, APLCN_BGNG_DT, APLCN_END_DT, APRV_STTS_CD, CHG_RSN, EXM_YN
+          FROM TB_JJ_RUL_VER
+        <where>
+            <if test="prkMngId != null and prkMngId != ''">PKLT_ID = #{prkMngId}</if>
+        </where>
+         ORDER BY PKLT_ID, APLCN_BGNG_DT DESC
+    </select>
+
+</mapper>

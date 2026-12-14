@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="net.jwsi.datahub.master.mapper.ParkingMapper">
+
+    <sql id="parkingColumns">
+        PL.PRK_MNG_ID, PL.PKLT_NM, PL.RDNMADR_NM,
+        CAST(NULLIF(PL.LAT, '') AS DECIMAL(12,8)) AS LAT, CAST(NULLIF(PL.LOT, '') AS DECIMAL(12,8)) AS LOT,
+        PL.PRK_CMPRT_CO, PL.CTPRVN_NM, PL.SIGUNGU_NM, PL.PRK_CHRG_SE_CD, PL.PRK_CHRG_SE_NM, PL.MNATH_CD,
+        PL.MNATH_NM, PL.SYNC_DT,
+        O.BSC_RND_TM, O.SUN_OPER_BGNG_TM, O.SUN_OPER_END_TM, O.MON_OPER_BGNG_TM, O.MON_OPER_END_TM,
+        O.TUE_OPER_BGNG_TM, O.TUE_OPER_END_TM, O.WED_OPER_BGNG_TM, O.WED_OPER_END_TM, O.THU_OPER_BGNG_TM,
+        O.THU_OPER_END_TM, O.FRI_OPER_BGNG_TM, O.FRI_OPER_END_TM, O.SAT_OPER_BGNG_TM, O.SAT_OPER_END_TM,
+        O.HLDAY_OPER_BGNG_TM, O.HLDAY_OPER_END_TM, O.BSC_TM, O.BSC_CHRG, O.ADD_UNIT_TM, O.ADD_UNIT_CHRG,
+        O.DAY_CHRG, O.MT_CHRG,
+        R.PRK_POSBL_CMPRT_CO, R.SYNC_DT AS REALTM_SYNC_DT,
+        (SELECT COUNT(*) FROM TB_JJ_PKLT_ZONE Z WHERE Z.PRK_MNG_ID = PL.PRK_MNG_ID) AS ZONE_CNT,
+        (SELECT COUNT(*) FROM TB_JJ_EVCHGR_BSC C JOIN TB_JJ_PKLT_ZONE Z ON Z.ZONE_ID = C.ZONE_ID
+          WHERE Z.PRK_MNG_ID = PL.PRK_MNG_ID) AS CHARGER_CNT,
+        (SELECT COUNT(*) FROM TB_JJ_DVC_BSC D JOIN TB_JJ_PKLT_ZONE Z ON Z.ZONE_ID = D.ZONE_ID
+          WHERE Z.PRK_MNG_ID = PL.PRK_MNG_ID) AS DEVICE_CNT,
+        (SELECT COUNT(*) FROM TB_JJ_FNLEVT_BSC F JOIN TB_JJ_PKLT_ZONE Z ON Z.ZONE_ID = F.ZONE_ID
+          WHERE Z.PRK_MNG_ID = PL.PRK_MNG_ID AND F.PRCS_STTS_CD IN ('01', '02')) AS OPEN_EVENT_CNT,
+        (SELECT COUNT(*) FROM TB_JJ_FNLEVT_BSC F JOIN TB_JJ_PKLT_ZONE Z ON Z.ZONE_ID = F.ZONE_ID
+          WHERE Z.PRK_MNG_ID = PL.PRK_MNG_ID) AS TOTAL_EVENT_CNT,
+        COALESCE((SELECT MAX(F.RISK_LVL_CD) FROM TB_JJ_FNLEVT_BSC F JOIN TB_JJ_PKLT_ZONE Z ON Z.ZONE_ID = F.ZONE_ID
+          WHERE Z.PRK_MNG_ID = PL.PRK_MNG_ID AND F.PRCS_STTS_CD IN ('01', '02')), '00') AS CURRENT_RISK_LVL_CD
+    </sql>
+
+    <sql id="parkingFrom">
+          FROM TB_JJ_PKLT_FACLT PL
+          LEFT JOIN TB_JJ_PKLT_OPER O ON O.PRK_MNG_ID = PL.PRK_MNG_ID
+          LEFT JOIN TB_JJ_PKLT_REALTM R ON R.PRK_MNG_ID = PL.PRK_MNG_ID
+    </sql>
+
+    <sql id="zoneColumns">
+        Z.ZONE_ID, Z.PRK_MNG_ID, PL.PKLT_NM, Z.ZONE_NM, Z.FLR_CNT, Z.FLR_SE_CD, Z.ZONE_SE_CD, Z.USE_YN, Z.RMRK_CN,
+        (SELECT COUNT(*) FROM TB_JJ_EVCHGR_BSC C WHERE C.ZONE_ID = Z.ZONE_ID) AS CHARGER_CNT,
+        (SELECT COUNT(*) FROM TB_JJ_DVC_BSC D WHERE D.ZONE_ID = Z.ZONE_ID) AS DEVICE_CNT
+    </sql>
+
+    <select id="selectParkingList" resultType="net.jwsi.datahub.master.vo.ParkingLot">
+        SELECT <include refid="parkingColumns"/>
+        <include refid="parkingFrom"/>
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (PL.PRK_MNG_ID LIKE CONCAT('%', #{keyword}, '%') OR PL.PKLT_NM LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="prkMngId != null and prkMngId != ''">AND PL.PRK_MNG_ID LIKE CONCAT('%', #{prkMngId}, '%')</if>
+            <if test="pkltNm != null and pkltNm != ''">AND PL.PKLT_NM LIKE CONCAT('%', #{pkltNm}, '%')</if>
+            <if test="rdnmadrNm != null and rdnmadrNm != ''">AND PL.RDNMADR_NM LIKE CONCAT('%', #{rdnmadrNm}, '%')</if>
+        </where>
+         ORDER BY PL.PRK_MNG_ID
+    </select>
+
+    <select id="selectParking" resultType="net.jwsi.datahub.master.vo.ParkingLot">
+        SELECT <include refid="parkingColumns"/>
+        <include refid="parkingFrom"/>
+         WHERE PL.PRK_MNG_ID = #{prkMngId}
+    </select>
+
+    <select id="selectZoneList" resultType="net.jwsi.datahub.master.vo.ParkingZone">
+        SELECT <include refid="zoneColumns"/>
+          FROM TB_JJ_PKLT_ZONE Z
+          JOIN TB_JJ_PKLT_FACLT PL ON PL.PRK_MNG_ID = Z.PRK_MNG_ID
+        <where>
+            <if test="prkMngId != null and prkMngId != ''">AND Z.PRK_MNG_ID = #{prkMngId}</if>
+        </where>
+         ORDER BY Z.PRK_MNG_ID, Z.FLR_SE_CD, Z.FLR_CNT, Z.ZONE_ID
+    </select>
+
+    <select id="selectZone" resultType="net.jwsi.datahub.master.vo.ParkingZone">
+        SELECT <include refid="zoneColumns"/>
+          FROM TB_JJ_PKLT_ZONE Z
+          JOIN TB_JJ_PKLT_FACLT PL ON PL.PRK_MNG_ID = Z.PRK_MNG_ID
+         WHERE Z.ZONE_ID = #{zoneId}
+    </select>
+
+</mapper>
